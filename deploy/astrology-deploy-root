@@ -1,0 +1,53 @@
+#!/bin/sh
+# The root half of the deploy, kept OUTSIDE the repository on purpose.
+#
+# INSTALL ONCE, AS ROOT (both files):
+#   install -m 0755 -o root -g root /srv/astrology/deploy/astrology-deploy-root /usr/local/sbin/astrology-deploy-root
+#   install -m 0440 -o root -g root /srv/astrology/deploy/sudoers.d/astrology-deploy /etc/sudoers.d/astrology-deploy
+#   visudo -c
+#
+# WHY A WRAPPER AND NOT A LIST OF sudo RULES. The first attempt granted astro the four systemctl and
+# cp commands directly. visudo refused it: wildcards are not allowed in command arguments, and the
+# shell expands `cp .../*.service` before sudo ever sees it, so the rule would have had to name every
+# unit file and would break the next time one was added. A single reviewed command with its own
+# argument check is both narrower and stable.
+#
+# ROOT-OWNED, 0755, AND NOT IN /srv/astrology. That matters: astro can write the repository, so a
+# copy of this script living there would be a script astro could edit and have root run. This one
+# astro can only execute.
+#
+# WHAT IT WILL NOT DO: no shell, no arbitrary unit, no `disable`, no `daemon-reexec`, nothing outside
+# the two paths below. Nothing here disables or masks anything - four timers on this box
+# (accounts-email, daily-summary, unpaid-mail, blog-release) are enabled by hand and an installer
+# must never decide their state.
+set -eu
+
+SERVICE=astrology
+UNIT_SRC=/srv/astrology/deploy/systemd
+
+# The timers the deploy owns. Kept here, next to the only code that enables them, so there is one
+# list rather than two that drift. tests/test_systemd_units.py checks it against the repo's units.
+OWNED_TIMERS="alerts.timer nightly-suite.timer delivery-reminder.timer uptime-check.timer
+rashifal-day-ahead.timer rashifal-day-ahead-final.timer"
+
+case "${1:-}" in
+  restart)
+    exec /usr/bin/systemctl restart "$SERVICE"
+    ;;
+  install-units)
+    cp "$UNIT_SRC"/*.service "$UNIT_SRC"/*.timer /etc/systemd/system/ || {
+      echo "astrology-deploy-root: copying units failed" >&2
+      exit 1
+    }
+    /usr/bin/systemctl daemon-reload
+    # shellcheck disable=SC2086 - the list is deliberately word-split
+    /usr/bin/systemctl enable --now $OWNED_TIMERS || {
+      echo "astrology-deploy-root: at least one timer did not enable - check systemctl list-timers" >&2
+      exit 0
+    }
+    ;;
+  *)
+    echo "usage: astrology-deploy-root restart|install-units" >&2
+    exit 64
+    ;;
+esac

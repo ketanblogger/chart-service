@@ -1,0 +1,35 @@
+# THE 11:00 RUN THAT MAKES THE NOON DEADLINE A FACT RATHER THAN A HOPE.
+#
+# --sync: direct API calls, no batch, full price. The two cheap batched runs at 06:30 and 09:30 do
+# the work on an ordinary morning and this one finds every page complete and spends nothing. When a
+# batch is still pending or a page failed its checks twice, this is what guarantees the pipeline has
+# 12/12 before 12:00 - a batched run started here could not promise that, because a batch has no
+# deadline we control.
+#
+# It is a separate unit rather than an argument on the other one because a systemd timer cannot pass
+# arguments to a service, and because the difference is worth reading in the unit list.
+[Unit]
+Description=Rashifal day-ahead, final non-batched run before the noon deadline
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=astro
+Group=astro
+WorkingDirectory=/srv/astrology
+ExecStart=/srv/astrology/.venv/bin/python scripts/rashifal_refresh.py --day-ahead --sync
+TimeoutStartSec=45min
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/srv/astrology/var
+UMask=0027
+
+# PROVISIONAL, and marked so deliberately: this unit generates content and may render, but its
+# footprint has not been measured on the server the way the app's and the suite's were. 2 GB is set
+# to catch a runaway rather than to size the job. If it ever gets killed here, that is the measurement
+# arriving the hard way - raise it and say so.
+MemoryMax=2G

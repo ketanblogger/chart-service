@@ -1,0 +1,63 @@
+{# The 2027 offer: a seasonal entry point for a product that already exists.
+
+   NO BUY BUTTON HERE, for the same reason as the report page: the report is written from one
+   specific chart, so there is nothing to buy until the reader has cast one. Every call to action
+   goes to the free kundli tool, where the upsell sits beside their own result. #}
+{% extends "base.html" %}
+{% block title %}{{ words.title }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ words.meta }}{% endblock %}
+{% block main %}
+<section class="hero"><div class="wrap">
+  <h1>{{ words.h1 }}</h1>
+  <p class="hero__sub">{{ words.lede }}</p>
+  <p class="reading__ask"><a class="btn btn--primary" href="{{ kundali_href }}">{{ words.cta }}</a></p>
+</div></section>
+
+<div class="wrap">
+  <section class="card" id="what">
+    <h2>{{ words.what_heading }}</h2>
+    <ul>
+      {%- for point in words.what_points %}
+      <li>{{ point }}</li>
+      {%- endfor %}
+    </ul>
+    <p class="reading__ask"><a href="{{ report_href }}">{{ words.report_cta }}</a></p>
+  </section>
+
+  {# THE HONEST PARAGRAPH SITS ABOVE THE PRICE, not below it in small type. It is the one that says
+     this is not a 2027 booklet and the year is a chapter of a longer report. #}
+  <section class="card" id="honest">
+    <h2>{{ words.honest_heading }}</h2>
+    <p>{{ words.honest_body }}</p>
+  </section>
+
+  <section class="card" id="no-birth-time">
+    <h2>{{ words.no_time_heading }}</h2>
+    <p>{{ words.no_time_body }}</p>
+    <p class="reading__ask"><a href="{{ without_time_href }}">{{ words.no_time_cta }}</a></p>
+  </section>
+
+  <section class="card" id="how">
+    <h2>{{ words.how_heading }}</h2>
+    <p>{{ words.how_body }}</p>
+    <p class="reading__ask"><a class="btn btn--primary" href="{{ kundali_href }}">{{ words.cta }}</a></p>
+  </section>
+
+  <section class="card" id="free">
+    <h2>{{ words.year_heading }}</h2>
+    <p>{{ words.year_body }}</p>
+    <p class="reading__ask"><a href="{{ year_hub_href }}">{{ words.year_heading }}</a></p>
+  </section>
+
+  <section class="card" id="faq">
+    <h2>{{ ui.faq_heading }}</h2>
+    <dl class="faq">
+      {%- for question, answer in faqs %}
+      <dt>{{ question }}</dt><dd>{{ answer }}</dd>
+      {%- endfor %}
+    </dl>
+  </section>
+
+  {% if more_tools %}{% include "_more_tools.html" %}{% endif %}
+</div>
+{% endblock %}

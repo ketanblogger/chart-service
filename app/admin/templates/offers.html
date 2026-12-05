@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Offers{% endblock %}
+{% block sub %}What each report costs today, and the named offer that makes it so.{% endblock %}
+{% block body %}
+
+{% if view.notice %}<div class="note">{{ view.notice }}</div>{% endif %}
+{% if view.problem %}<div class="note"><b>Not saved.</b> {{ view.problem }}</div>{% endif %}
+
+{# ENDING AN OFFER IS A PRICE RISE, and it happens at midnight from a date typed weeks earlier. This
+   band says what the price becomes and when, while extending it is still a choice. #}
+{% if view.ending_soon %}
+<div class="note">
+  <b>Ending within 14 days.</b>
+  {% for row in view.ending_soon %}
+  {{ row.name_text }} returns to Rs {{ row.then_inr }} on the day after {{ row.ends }} ({{ row.name }}).
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2>What is charged today</h2>
+<div class="card scroll">
+  <table>
+    <thead><tr><th>Product</th><th>Charged now</th><th>List price</th><th>Offer</th><th>Ends</th><th></th></tr></thead>
+    <tbody>
+    {% for row in view.products %}
+      <tr>
+        <td>{{ row.name }}<div class="n">{{ row.product }}</div></td>
+        <td><b>Rs {{ row.price_inr }}</b></td>
+        <td>{% if row.on_offer %}<s>Rs {{ row.list_price_inr }}</s>{% else %}Rs {{ row.list_price_inr }}{% endif %}</td>
+        <td>{% if row.on_offer %}{{ row.offer_name }}{% else %}<span class="unknown">none</span>{% endif %}</td>
+        <td>{{ row.offer_ends or "-" }}</td>
+        <td>
+          {% if row.on_offer %}
+          {# A price RISE, so it is a deliberate post rather than a link something could prefetch. #}
+          <form method="post" action="{{ path }}/delete">
+            <input type="hidden" name="product" value="{{ row.product }}">
+            <input type="hidden" name="name" value="{{ row.offer_name }}">
+            <button type="submit">End it (Rs {{ row.list_price_inr }} from then)</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Start or change an offer</h2>
+<div class="card">
+  <form method="post" action="{{ path }}/save">
+    <p><label>Offer name<br><input name="name" required maxlength="60" placeholder="Makar Sankranti offer"></label>
+      <span class="n">Printed on the page beside the price, so write it the way a customer should read it.</span></p>
+    <p><label>Product<br>
+      <select name="product">
+        {% for row in view.products %}
+        <option value="{{ row.product }}">{{ row.name }} - list Rs {{ row.list_price_inr }}</option>
+        {% endfor %}
+      </select></label></p>
+    <p><label>Offer price (Rs, GST included)<br><input name="price_inr" type="number" min="1" required></label>
+      <span class="n">Must be below the list price. The page strikes the list price through and the till charges this.</span></p>
+    <p><label>Starts<br><input name="starts" type="date" required></label>
+      <label>Ends<br><input name="ends" type="date" required></label>
+      <span class="n">Both inclusive, IST. On the day after "ends" the list price applies by itself - no deploy.</span></p>
+    <p><button type="submit">Save this offer</button></p>
+  </form>
+</div>
+
+<h2>Every offer, past and future</h2>
+<div class="card scroll">
+  <table>
+    <thead><tr><th>Name</th><th>Product</th><th>Price</th><th>From</th><th>To</th></tr></thead>
+    <tbody>
+    {% for row in view.rows %}
+      <tr><td>{{ row.name }}</td><td>{{ row.product }}</td><td>Rs {{ row.price_inr }}</td>
+          <td>{{ row.starts }}</td><td>{{ row.ends }}</td></tr>
+    {% else %}
+      <tr><td colspan="5"><span class="unknown">no offers; every product sells at its list price</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="note">Two offers over one product resolve to the <b>cheaper</b> one: somebody read that page.
+  An offer at or above the list price is refused - it would strike through a number that is not higher.</div>
+{% endblock %}

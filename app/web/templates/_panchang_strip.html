@@ -1,0 +1,32 @@
+{# Today's five limbs on the home page, linking to the full panchang.
+
+   INCLUDED BY BOTH home.html AND home_v2.html, the same rule the offers band learned the hard way:
+   a block that goes into only one of them is invisible on whichever design is live while every
+   test passes. Built in app/web/panchang.py from the same view() the full page renders, so the
+   strip and the page can never disagree about today's tithi. #}
+{% if panchang_strip %}
+{# `wrap` is what holds a block inside the content width. Without it the strip was full-bleed and
+   its first letter sat at x=19 on a 1440px screen - inside the gutter where the decorative layers
+   are painted with no contrast budget at all, which the rendered-contrast gate catches. #}
+<section class="wrap panchang-strip" aria-labelledby="panchang-strip-heading">
+  <div class="panchang-strip__head">
+    <h2 id="panchang-strip-heading">{{ panchang_strip.heading }}</h2>
+    <p class="panchang-strip__where">{{ panchang_strip.city }}</p>
+  </div>
+  <dl class="panchang-strip__limbs">
+    {% for limb in panchang_strip.limbs %}
+    <div class="panchang-strip__limb">
+      <dt>{{ limb.label }}</dt>
+      <dd>{{ limb.name }}{% if limb.ends_at %}<span class="panchang-strip__until">{{ limb.ends_at }}</span>{% endif %}</dd>
+    </div>
+    {% endfor %}
+    <div class="panchang-strip__limb">
+      <dt>{{ panchang_strip.sunrise.label }}</dt><dd>{{ panchang_strip.sunrise.value }}</dd>
+    </div>
+    <div class="panchang-strip__limb">
+      <dt>{{ panchang_strip.sunset.label }}</dt><dd>{{ panchang_strip.sunset.value }}</dd>
+    </div>
+  </dl>
+  <p class="panchang-strip__more"><a href="{{ panchang_strip.href }}">{{ panchang_strip.more }}</a></p>
+</section>
+{% endif %}

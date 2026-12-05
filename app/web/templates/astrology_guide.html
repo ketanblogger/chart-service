@@ -1,0 +1,102 @@
+{# The pillar page: a long guide with a table of contents and an anchor per section.
+   Words: `guide` (app/web/astrology_guide.py). Sections: `parts`, each with its own id and h2. #}
+{% extends "base.html" %}
+
+{% block title %}{{ guide.title }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ guide.intro[:230] }}{% endblock %}
+
+{% block main %}
+<section class="hero">
+  <div class="wrap">
+    <h1>{{ guide.h1 }}</h1>
+    <p class="hero__sub">{{ guide.intro }}</p>
+  </div>
+</section>
+
+<div class="wrap">
+  {# A real table of contents, not a decoration: this page is long by design, and a reader who wants the
+     dasha section should not have to scroll past the history to find it. #}
+  <nav class="card guide__toc" aria-labelledby="toc-heading">
+    <h2 id="toc-heading">{{ guide.toc }}</h2>
+    <ol>
+      {% for part in parts %}<li><a href="#{{ part.anchor }}">{{ part.heading }}</a></li>{% endfor %}
+      <li><a href="#faq">{{ guide.faq }}</a></li>
+    </ol>
+  </nav>
+
+  {% for part in parts %}
+  <section class="block guide__part" id="{{ part.anchor }}">
+    <h2>{{ part.heading }}</h2>
+    {% for paragraph in part.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+
+    {# The figures. Inline SVG, drawn in app/web/pillar_diagrams.py from our own geometry, with the
+       caption as the <figcaption> and the alt text inside the SVG as its <title>/<desc> - so a
+       reader using a screen reader gets a description rather than an unlabelled jumble of paths. #}
+    {% for figure in part.figures %}
+    <figure class="fig-wrap" id="fig-{{ figure.id }}">
+      {{ figure.svg | safe }}
+      <figcaption>{{ figure.caption }}</figcaption>
+    </figure>
+    {% endfor %}
+
+    {# THE SYSTEMS, one h3 each, with the same four fields for every one of them. The fields come
+       from the copy module as data, so none can be forgotten for one system. #}
+    {% if part.anchor == "systems" and systems %}
+    {% for system in systems %}
+    <div class="system" id="system-{{ system.key }}">
+      <h3>{{ system.name }}</h3>
+      {% for paragraph in system.body %}<p>{{ paragraph }}</p>{% endfor %}
+      {% for figure in system.figures %}
+      <figure class="fig-wrap" id="fig-{{ figure.id }}">
+        {{ figure.svg | safe }}
+        <figcaption>{{ figure.caption }}</figcaption>
+      </figure>
+      {% endfor %}
+      <dl class="system__facts">
+        <dt>{{ guide.fig_zodiac }}</dt><dd>{{ system.zodiac }}</dd>
+        <dt>{{ guide.fig_reads }}</dt><dd>{{ system.reads }}</dd>
+        <dt>{{ guide.fig_tools }}</dt><dd>{{ system.tools }}</dd>
+        <dt>{{ guide.fig_used }}</dt><dd>{{ system.used_for }}</dd>
+      </dl>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {# THE COMPARISON TABLE, built from the same fields the sections above print, never typed twice.
+       It scrolls sideways on a phone rather than being hidden, because a table a reader cannot
+       reach is not a simpler table. #}
+    {% if part.anchor == "comparison" and systems %}
+    <div class="table-scroll">
+      <table class="compare-systems">
+        <thead>
+          <tr><th scope="col">{{ guide.fig_system }}</th><th scope="col">{{ guide.fig_zodiac }}</th>
+              <th scope="col">{{ guide.fig_used_short or guide.fig_used }}</th></tr>
+        </thead>
+        <tbody>
+          {% for system in systems %}
+          <tr>
+            <th scope="row"><a href="#system-{{ system.key }}">{{ system.name }}</a></th>
+            <td>{{ system.zodiac_short }}</td><td>{{ system.used_short }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if part.link %}
+    <p class="reading__ask"><a href="{{ part.link.href }}">{{ part.link.label }}</a></p>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <section class="block" id="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">{{ guide.faq }}</h2>
+    <dl class="faq">
+      {% for question, answer in faqs %}
+      <dt>{{ question }}</dt><dd>{{ answer }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{# THE 2027 BANNER, directly under the hero and above the offers band.
+
+   December and January are the peak for 2027 searches and the home page reached that page only
+   through a list of links in the footer area - the same gap the offers band was written to close
+   on the shop side. One strip, the year's own words, one link.
+
+   ITS WORDS COME FROM THE 2027 PAGE ITSELF (app/web/offer_2027_copy.py), not retyped here: a
+   banner that promised something the page does not say is the way a seasonal insert goes stale
+   without anybody noticing. It is behind the same OFFER_2027 flag, so turning the season off in
+   .env removes this with everything else. #}
+{% if banner_2027 %}
+<section class="wrap banner-2027" aria-labelledby="banner-2027-heading">
+  <div class="banner-2027__words">
+    <p class="banner-2027__kicker">2027</p>
+    <h2 id="banner-2027-heading">{{ banner_2027.heading }}</h2>
+    <p class="banner-2027__lede">{{ banner_2027.lede }}</p>
+  </div>
+  <p class="banner-2027__go"><a class="btn btn--cta" href="{{ banner_2027.href }}">{{ banner_2027.cta }}</a></p>
+</section>
+{% endif %}

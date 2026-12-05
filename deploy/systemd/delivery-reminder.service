@@ -1,0 +1,53 @@
+# The one reminder to somebody who paid for a report and never opened it. ENABLED 30 Nov 2026.
+#
+# It shipped disabled and was turned on deliberately, by the proprietor, after he had read the
+# counts: 6 paid orders since tracking began, 5 collected, 1 never opened and old enough to be owed
+# its one nudge. The test that used to assert nothing enabled this was deleted in the same commit
+# that enabled it, which is what its own docstring asked for.
+#   sudo cp deploy/systemd/delivery-reminder.* /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now delivery-reminder.timer
+#   systemctl list-timers delivery-reminder.timer ; journalctl -u delivery-reminder.service -n 50
+#
+# TO STOP IT, no deploy and nothing to revert:
+#   sudo systemctl disable --now delivery-reminder.timer
+#
+# A DRY RUN IS THE DEFAULT OF THE SCRIPT, NOT OF THIS UNIT. scripts/delivery_report.py prints the
+# table and sends nothing unless --remind is passed, so the flag below is what makes this a mailing
+# job. Read the table first, by hand, without the flag.
+#
+# ONCE PER ORDER, EVER, and that is enforced in the database rather than by this schedule.
+# app/payments/delivery.py stamps reminded_at before the send, and the UPDATE carries
+# "WHERE reminded_at IS NULL" - so two overlapping runs, or a run repeated by hand, cannot write to
+# the same person twice. There is no state in this unit that could be lost.
+#
+# WHO IS ELIGIBLE is also decided in code, not here: paid, more than 24 hours ago, positively never
+# downloaded, and after TRACKING_SINCE. "We do not know whether they downloaded it" counts as no -
+# the cost of guessing wrong is telling a paying customer they never collected something they have
+# had for weeks.
+[Unit]
+Description=Delivery reminder: one nudge to a paid report that was never opened
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=astro
+Group=astro
+WorkingDirectory=/srv/astrology
+# .env is read by the app itself (python-dotenv); nothing secret lives in this unit.
+ExecStart=/srv/astrology/.venv/bin/python scripts/delivery_report.py --remind --after-hours 24
+TimeoutStartSec=30m
+Nice=10
+# The job writes one column on the orders it mails; var/ is all it touches.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+# read-only, NOT true: the interpreter is a symlink into /home/astro, and ProtectHome=true hides it
+# and fails 203/EXEC. That cost a month of silent blog-release failures before anybody noticed.
+ProtectHome=read-only
+ReadWritePaths=/srv/astrology/var
+UMask=0027
+
+# A small Python run that reads the database and sends e-mail. The cap is here to stop a runaway, not
+# to size the job; nothing in it should approach this.
+MemoryMax=512M

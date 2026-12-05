@@ -1,0 +1,19 @@
+{# WHO WROTE THIS, WHEN, AND HOW THE NUMBERS WERE GOT. See app/web/eeat.py for why every claim in
+   here has to stay true to what app/engine/core.py actually does. Rendered at the END of a reading:
+   a reader who wants it will look for it, and a reader who does not should not have to scroll past
+   it to reach the horoscope they came for. #}
+<section class="eeat" aria-labelledby="eeat-heading">
+  <p class="eeat__byline">
+    {{ eeat.byline }}
+    {%- if eeat.updated %}
+      <span aria-hidden="true">&middot;</span>
+      {{ eeat.updated_label }} <time datetime="{{ eeat.updated_iso }}">{{ eeat.updated }}</time>
+    {%- endif %}
+  </p>
+  <details class="eeat__method">
+    <summary id="eeat-heading">{{ eeat.method_heading }}</summary>
+    <ul>
+      {% for point in eeat.method_points %}<li>{{ point }}</li>{% endfor %}
+    </ul>
+  </details>
+</section>

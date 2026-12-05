@@ -1,0 +1,25 @@
+# Once a day, late morning IST. Enabled 30 Nov 2026 - see delivery-reminder.service.
+#
+# THE HOUR IS A DECISION ABOUT THE CUSTOMER, not about the server. This is a single message about
+# something they have already paid for, and it lands in a personal inbox: 11:15 is inside working
+# hours and after the morning rush, so it is read rather than buried. It sits 45 minutes after the
+# unpaid-order mail so that the two never go out in the same minute to somebody who is on both
+# lists - which can happen, because paying and then never downloading is a different state from
+# abandoning a checkout.
+#
+# Persistent=true so a run missed to a reboot happens once on the next start rather than being
+# skipped for a day. That is safe here for the same reason it is safe for unpaid-mail: the
+# per-order stamp is written before the send, so a catch-up run cannot mail anybody twice.
+#
+# RandomizedDelaySec is small on purpose. There is nothing to spread out - a handful of mails and
+# one column - and a wide jitter would only make "did it run today" harder to answer.
+[Unit]
+Description=Delivery reminder, daily at 11:15 IST
+
+[Timer]
+OnCalendar=*-*-* 11:15:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

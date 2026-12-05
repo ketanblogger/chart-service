@@ -1,0 +1,61 @@
+[Unit]
+Description=RashiKundli: run the whole test suite and report
+Documentation=file:///srv/astrology/scripts/nightly_suite.sh
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=astro
+Group=astro
+WorkingDirectory=/srv/astrology
+# NOT the serving database - the script sets APP_DB to a scratch file, and this is the second belt.
+Environment=APP_DB=/srv/astrology/var/nightly-tmp/nightly.db
+Environment=TMPDIR=/srv/astrology/var/nightly-tmp
+# INERT ON THE PRODUCTION BOX. Empty values here win over .env, because load_dotenv does not
+# override a variable that is already set - so the suite cannot reach a paid API, a mail provider or
+# a payment gateway even though the real credentials are sitting in /srv/astrology/.env. The script
+# re-derives this list from .env by shape and then REFUSES TO START if anything is still readable,
+# so a credential added later is caught rather than assumed.
+Environment=ANTHROPIC_API_KEY=
+Environment=OPENAI_API_KEY=
+Environment=RESEND_API_KEY=
+Environment=RAZORPAY_KEY_ID=
+Environment=RAZORPAY_KEY_SECRET=
+Environment=RAZORPAY_WEBHOOK_SECRET=
+Environment=ADMIN_PASSWORD=
+Environment=SESSION_SECRET=
+Environment=ALERT_EMAIL_TO=
+Environment=EMAIL_FROM=
+Environment=REPORT_EMAIL_ENABLED=0
+Environment=RASHIFAL_SCHEDULER=0
+Environment=BLOG_AUTOPUBLISH=0
+# Outbound HTTP goes to a closed port; localhost is exempt, which is all the suite needs.
+Environment=HTTP_PROXY=http://127.0.0.1:9
+Environment=HTTPS_PROXY=http://127.0.0.1:9
+Environment=NO_PROXY=localhost,127.0.0.1,::1
+ExecStart=/srv/astrology/scripts/nightly_suite.sh
+# Three hours of tests next to a live site: lowest priority for CPU and disk so a reader's page
+# render always wins. The suite taking longer at night costs nothing; a slow page does.
+# HARDENED LIKE ITS SIBLINGS, which this unit was not when I wrote it. read-only rather than true
+# for the same reason blog-release needed changing: the suite runs through uv, whose interpreter is a
+# symlink into /home/astro, and ProtectHome=true would make this fail 203/EXEC exactly as that did.
+# ProtectSystem is deliberately NOT strict here: the suite writes temp files, a scratch database and
+# a log under var/, and Playwright needs a writable tmp - so the narrow grant is the right shape.
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/srv/astrology/var
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=idle
+TimeoutStartSec=4h
+
+# A hard cap, because a killed suite costs nothing and a suite that eats the box costs a sale. The
+# figure is measured rather than chosen: sampling this suite's own process tree while it ran on
+# 5 December gave a peak of 905 MB of PSS across ten processes in a 100-second window. That window
+# is a sample and not the whole run, so the cap is set at nearly three times it.
+MemoryHigh=1536M
+MemoryMax=2560M
+
+[Install]
+WantedBy=multi-user.target

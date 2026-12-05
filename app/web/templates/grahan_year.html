@@ -1,0 +1,111 @@
+{# The eclipse year page. Every figure in here comes from app/engine/eclipses.py at render time;
+   nothing is written down. See app/web/grahan_pages.py for why there is no national magnitude. #}
+{% extends "base.html" %}
+{% block title %}{{ words.title }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ words.meta }}{% endblock %}
+{% block main %}
+<section class="hero"><div class="wrap">
+  <h1>{{ words.h1 }}</h1>
+  <p class="hero__sub">{{ words.lede }}</p>
+</div></section>
+
+<div class="wrap">
+  <section class="card" id="all">
+    <h2>{{ words.all_heading }}</h2>
+    <table class="data-table">
+      <thead><tr>
+        <th>{{ words.table.date }}</th><th>{{ words.table.what }}</th>
+        <th>{{ words.table.visible }}</th><th>{{ words.table.grahan }}</th>
+        <th>{{ words.table.time }}</th><th>{{ words.table.sign }}</th>
+        <th>{{ words.table.nakshatra }}</th>
+      </tr></thead>
+      <tbody>
+        {%- for row in rows %}
+        <tr>
+          <td>{{ row.date }}</td>
+          <td>{{ row.what }}</td>
+          <td>{{ words.yes if row.visible else words.no }}</td>
+          <td>{{ words.yes if row.grahan else words.no }}</td>
+          {# An eclipse that is not above this horizon has no local time, and an empty cell says so
+             more honestly than a time copied from somewhere it can be seen. #}
+          <td>{{ row.time_ist if row.time_ist else "—" }}</td>
+          <td>{{ row.sign or "—" }}</td>
+          <td>{{ row.nakshatra or "—" }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card" id="visible">
+    <h2>{{ words.visible_heading }}</h2>
+    <p>{{ words.visible_body }}</p>
+    {% if not visible_rows %}<p><strong>{{ words.none_visible }}</strong></p>{% endif %}
+  </section>
+
+  <section class="card" id="grahan">
+    <h2>{{ words.grahan_heading }}</h2>
+    <p>{{ words.grahan_body }}</p>
+    <h3>{{ words.sutak_heading }}</h3>
+    <p>{{ words.sutak_body }}</p>
+  </section>
+
+  {% if visible_rows %}
+  <section class="card" id="cities">
+    <h2>{{ words.city_heading }}</h2>
+    <p>{{ words.city_body }}</p>
+    {%- for row in visible_rows %}
+      {% if row.cities %}
+      <h3>{{ row.date }} — {{ row.what }}</h3>
+      <table class="data-table">
+        <thead><tr>
+          <th>{{ words.table.city }}</th><th>{{ words.table.starts }}</th>
+          <th>{{ words.table.maximum }}</th><th>{{ words.table.ends }}</th>
+          <th>{{ words.table.covered }}</th>
+        </tr></thead>
+        <tbody>
+          {%- for city in row.cities %}
+          <tr>
+            <td>{{ city.city }}</td><td>{{ city.starts or "—" }}</td>
+            <td>{{ city.maximum or "—" }}</td><td>{{ city.ends or "—" }}</td>
+            <td>{{ city.covered }}%</td>
+          </tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    {%- endfor %}
+    {% if grahan_rows %}<p class="muted"><strong>{{ words.safety }}</strong></p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="card" id="chart">
+    <h2>{{ words.chart_heading }}</h2>
+    <p>{{ words.chart_body }}</p>
+    <p class="reading__ask"><a class="btn btn--primary" href="{{ kundali_href }}">{{ words.chart_cta }}</a></p>
+  </section>
+
+  <section class="card" id="nothing">
+    <h2>{{ words.nothing_heading }}</h2>
+    <p>{{ words.nothing_body }}</p>
+  </section>
+
+  <section class="card" id="faq">
+    <h2>{{ ui.faq_heading }}</h2>
+    <dl class="faq">
+      {%- for question, answer in faqs %}
+      <dt>{{ question }}</dt><dd>{{ answer }}</dd>
+      {%- endfor %}
+    </dl>
+  </section>
+
+  <p class="muted">
+    <a href="{{ calendar_href }}">{{ words.all_heading }}</a> ·
+    <a href="{{ panchang_href }}">{{ words.table.time }}</a>
+  </p>
+
+  {% if offer_2027 %}<p class="reading__ask"><a href="{{ offer_2027.href }}">{{ offer_2027.label }}</a></p>{% endif %}
+
+  {% if more_tools %}{% include "_more_tools.html" %}{% endif %}
+</div>
+{% endblock %}
