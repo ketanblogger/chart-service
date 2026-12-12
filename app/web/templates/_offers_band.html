@@ -1,0 +1,36 @@
+{# THE OFFERS BAND, directly under the hero. The proprietor's audit: the first screen led with Swiss
+   Ephemeris lines and never said that anything was for sale. Each card carries the product's own
+   cover, one line of what is inside, the price, the list price struck through while an offer runs,
+   and the offer's last day.
+
+   THE BUTTON GOES TO THE PRODUCT'S PAGE, not to a checkout. A report is written from one birth
+   chart, so a "Buy now" here would open a payment with no chart behind it; the card says what the
+   next step actually is. #}
+{% if product_cards %}
+<section class="wrap band" aria-labelledby="band-heading">
+  <h2 id="band-heading">{{ ui.band_heading }}</h2>
+  <ul class="band__cards">
+    {% for card in product_cards %}
+    <li class="card band__card">
+      <a class="band__cover" href="{{ card.href }}" tabindex="-1" aria-hidden="true">
+        {# WebP with a PNG fallback: the covers are our own render, so both exist and the browser
+           picks. width/height are set so the card does not jump while the image loads. #}
+        <picture>
+          <source srcset="{{ card.cover_webp }}" type="image/webp">
+          <img src="{{ card.cover_png }}" alt="{{ card.cover_alt }}" width="210" height="280" loading="lazy">
+        </picture>
+      </a>
+      <div class="band__body">
+        <h3><a href="{{ card.href }}">{{ card.name }}</a></h3>
+        <p class="band__blurb">{{ card.blurb }}</p>
+        <p class="band__price"><strong>{{ card.price_text }}</strong>
+          {%- if card.was_text %} <s class="band__was">{{ card.was_text }}</s>{% endif %}</p>
+        {% if card.offer_line %}<p class="band__offer">{{ card.offer_line }}</p>{% endif %}
+        <a class="btn btn--primary" href="{{ card.href }}">{{ ui.band_cta }}</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="band__gst small">{{ ui.gst_note }}</p>
+</section>
+{% endif %}

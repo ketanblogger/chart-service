@@ -1,0 +1,32 @@
+# Publishes what the blog queue's daily allowance permits. See scripts/blog_release.py.
+#
+# WHY A TIMER AT ALL. Autopublish fires when a post arrives through the API; a draft already in the
+# database has nothing to pick it up. Without this unit the queue never moves on its own, which is
+# exactly what happened the first time BLOG_AUTOPUBLISH was turned on.
+[Unit]
+Description=Publish the next posts from the blog queue
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=astro
+WorkingDirectory=/srv/astrology
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/astrology/.venv/bin/python scripts/blog_release.py --apply
+# var/ holds the database; nothing else is written.
+ProtectSystem=strict
+# READ-ONLY, NOT TRUE, and the difference cost a month of blog posts. The interpreter at
+# .venv/bin/python is a symlink into /home/astro/.local/share/uv, so ProtectHome=true hides the
+# target and systemd cannot exec it: the unit failed 203/EXEC every day from about 24 October, the
+# timer still looked green, and posts only went live on the days somebody published by hand. Every
+# other unit in this directory already used read-only; this one was the odd one out.
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/srv/astrology/var
+
+# PROVISIONAL, and marked so deliberately: this unit generates content and may render, but its
+# footprint has not been measured on the server the way the app's and the suite's were. 2 GB is set
+# to catch a runaway rather than to size the job. If it ever gets killed here, that is the measurement
+# arriving the hard way - raise it and say so.
+MemoryMax=2G

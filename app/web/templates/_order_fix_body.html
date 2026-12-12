@@ -1,0 +1,26 @@
+{# "Check the birth details" - the CONTENTS, shared by both shells (order_fix.html and
+   order_fix_v2.html) exactly as _order_body.html is, so no id, class or data-* attribute can differ
+   between the two designs.
+
+   All words come from app/payments/order_fix.py (`words`), in the language stored on the order. The
+   fields are the site's own person_fields macro, so the date selects, the "not sure of the time"
+   presets and the city autocomplete behave as they do on every other form. #}
+{% from "_person_fields.html" import person_fields with context %}
+<h1>{{ words.heading }}</h1>
+
+{% if blocked %}
+<p class="notice order-fix__blocked">{{ blocked }}</p>
+{% elif done %}
+<h2 class="order-fix__done">{{ words.done_heading }}</h2>
+<p>{{ words.done_body }}</p>
+{% else %}
+<p class="order-fix__intro">{{ words.intro }}</p>
+{% if error %}<p class="field-error" id="order-fix-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="" class="order-fix__form" id="order-fix-form">
+  {{ person_fields("fix") }}
+  <p class="order-fix__note">{{ words.no_charge }}</p>
+  <button type="submit" class="btn btn--primary" data-order-fix-submit>{{ words.submit }}</button>
+</form>
+{% endif %}
+
+<p class="order-fix__back"><a href="{{ order_path }}">{{ words.back }}</a></p>

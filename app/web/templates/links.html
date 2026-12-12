@@ -1,0 +1,121 @@
+{# The /links page: one URL for an Instagram bio, a YouTube description or a DM.
+
+   STANDALONE, NOT extends base.html, and that is the whole point of the page. This is opened from an
+   in-app browser on mobile data, often as the first thing anybody ever sees of this site, and the site
+   chrome would bring a nav bar, a footer, the full stylesheet and the analytics loader to a page whose
+   entire content is five buttons. Everything here is inline and there is no JavaScript and no webfont:
+   Devanagari renders from the system font on both Android and iOS.
+
+   The page view is still counted. It is recorded by middleware in app/hardening.py, for every router
+   and every HTML response, so a lean template loses nothing - including the ?src= tag, which
+   app/analytics.classify_source now reads.
+
+   NO NAV ON PURPOSE: the page IS the navigation. #}<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<meta name="robots" content="{{ robots }}">
+<link rel="canonical" href="{{ site_url }}/links">
+<style>
+  :root { --ink:#241a10; --muted:#6b5c4b; --line:#e5d9c8; --bg:#fdfaf4; --card:#fff; --accent:#8a3d12; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;
+         -webkit-text-size-adjust:100%; }
+  .wrap { max-width:30rem; margin:0 auto; padding:1.5rem 1.1rem 2.5rem; }
+  header { text-align:center; margin-bottom:1.4rem; }
+  .mark { font-size:1.45rem; font-weight:700; letter-spacing:.01em; margin:0 0 .3rem; }
+  .lede { margin:0; color:var(--muted); font-size:.95rem; }
+  a.btn { display:flex; align-items:center; gap:.8rem; text-decoration:none; color:inherit;
+          background:var(--card); border:1px solid var(--line); border-radius:.9rem;
+          padding:.95rem 1rem; margin:0 0 .7rem; min-height:3.6rem; }
+  a.btn:active { background:#f7efe2; }
+  .emoji { font-size:1.4rem; line-height:1; flex:none; width:1.6rem; text-align:center; }
+  .txt { min-width:0; }
+  .label { display:block; font-weight:600; font-size:1.02rem; }
+  .note { display:block; color:var(--muted); font-size:.85rem; margin-top:.12rem; }
+  .arrow { margin-left:auto; color:var(--line); flex:none; }
+  /* THE SHOP STRIP. Same card shape as the buttons above it so the page still reads as one thing,
+     with a price block the buttons do not have. No image: this loads on mobile data in an in-app
+     browser, and a cover per card would be four requests for decoration. */
+  .shop { margin-top:1.9rem; }
+  .shop h2 { font-size:1.05rem; margin:0 0 .2rem; }
+  .shop .gst { margin:0 0 .9rem; color:var(--muted); font-size:.8rem; }
+  a.card { display:flex; align-items:center; gap:.8rem; text-decoration:none; color:inherit;
+           background:var(--card); border:1px solid var(--line); border-radius:.9rem;
+           padding:.95rem 1rem; margin:0 0 .7rem; min-height:3.6rem; }
+  a.card:active { background:#f7efe2; }
+  .price { margin-left:auto; text-align:right; flex:none; white-space:nowrap; }
+  .now { font-weight:700; font-size:1.05rem; }
+  .was { display:block; color:var(--muted); font-size:.8rem; text-decoration:line-through; }
+  .soon { display:inline-block; margin-top:.15rem; font-size:.72rem; font-weight:600;
+          color:var(--accent); border:1px solid var(--accent); border-radius:999px;
+          padding:.02rem .42rem; white-space:nowrap; }
+  footer { margin-top:1.6rem; text-align:center; color:var(--muted); font-size:.8rem; }
+  footer p { margin:.4rem 0; }
+  footer a { color:var(--accent); }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#f2e9dc; --muted:#b2a392; --line:#3b3026; --bg:#171310; --card:#201a15; --accent:#e0a070; }
+    /* the cards press like the buttons; without naming them here the light press
+       colour above survives into dark mode and flashes cream under the thumb */
+    a.btn:active, a.card:active { background:#2a221b; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="mark">{{ copy.h1 }}</p>
+    <p class="lede">{{ copy.lede }}</p>
+  </header>
+
+  <nav aria-label="{{ copy.lede }}">
+    {% for button in buttons %}
+    <a class="btn" href="{{ button.href }}">
+      {% if button.emoji %}<span class="emoji" aria-hidden="true">{{ button.emoji }}</span>{% endif %}
+      <span class="txt">
+        <span class="label">{{ button.label }}</span>
+        {% if button.note %}<span class="note">{{ button.note }}</span>{% endif %}
+      </span>
+      <span class="arrow" aria-hidden="true">&rsaquo;</span>
+    </a>
+    {% endfor %}
+  </nav>
+
+  {# THE PAID PRODUCTS, AFTER THE LINKS AND NOT BEFORE THEM. Somebody arriving from a bio link came
+     for the thing they were promised; the shop is what they find once that is in front of them. On a
+     phone this is document order, so no CSS has to hold the arrangement up.
+
+     Every number is rendered from the catalogue - see links_page.product_cards. No offer end date
+     and no month anywhere on this page, by instruction. #}
+  {% if products %}
+  <section class="shop" aria-labelledby="shop-h">
+    <h2 id="shop-h">{{ copy.shop_heading }}</h2>
+    <p class="gst">{{ gst_note }}</p>
+    {% for card in products %}
+    <a class="card" href="{{ card.href }}">
+      {% if card.emoji %}<span class="emoji" aria-hidden="true">{{ card.emoji }}</span>{% endif %}
+      <span class="txt">
+        <span class="label">{{ card.name }}</span>
+        {% if card.note %}<span class="note">{{ card.note }}</span>{% endif %}
+        {% if card.coming_soon %}<span class="soon">{{ copy.coming_soon }}</span>{% endif %}
+      </span>
+      <span class="price">
+        <span class="now">{{ copy.rupee }}{{ card.price_inr }}</span>
+        {% if card.was_inr %}<span class="was">{{ copy.rupee }}{{ card.was_inr }}</span>{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <footer>
+    <p>{{ copy.free_note }}</p>
+    <p>{{ copy.foot }}</p>
+  </footer>
+</div>
+</body>
+</html>

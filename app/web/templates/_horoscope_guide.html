@@ -1,0 +1,22 @@
+{# The guide below the rashifal hub. Words: app/web/horoscope_guide_copy.py.
+
+   INCLUDED BY BOTH rashifal_index.html AND rashifal_index_v2.html. The offers band taught this the
+   hard way on Tuesday: it went into home.html, which is the ?design=v1 rollback, so it was invisible
+   on the live site while every test passed. One partial, included twice, cannot drift. #}
+{% if guide %}
+<section class="block guide-below" aria-labelledby="guide-heading">
+  <h2 id="guide-heading">{{ guide.heading }}</h2>
+  <p class="guide-below__intro">{{ guide.intro }}</p>
+
+  {% for anchor, heading, paragraphs in guide.sections %}
+  <div class="guide-below__part" id="guide-{{ anchor }}">
+    <h3>{{ heading }}</h3>
+    {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+  </div>
+  {% endfor %}
+
+  {# The cross-link the decision asks for: this page is the sign-based reading, /astrology is the
+     subject itself. One link each way rather than a block of them. #}
+  <p class="guide-below__more"><a href="{{ href('astrology') }}">{{ guide.more_link }}</a></p>
+</section>
+{% endif %}

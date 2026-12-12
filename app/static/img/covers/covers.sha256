@@ -1,0 +1,11 @@
+# sha256 of the HTML each committed cover was rendered from. scripts/build_book_covers.py
+# --check compares these, so a renamed product cannot leave an old title on the homepage.
+92ba0ec3e07130ee8ccb404f27c7b646d099df327117f016f87bc92092aee1ab  kundali-report-en
+8eca317bec6d615dd403fa581d2d484a37af0983d2ee1e98abf152055c1414b2  kundali-report-hi
+f9fe8f14922099541df88105413bfa0b9e007097a039d631bc3e7615e4887565  kundali-report-mr
+6c339cfe502c1eb4508df7304f996a4cc98b7120aace7f245391f8fc6b7a65d3  kundali-report-simple-en
+a2dd616e884e6ae71f1c91b262149ca1b5d7f583fee7a02c1364256318d56301  kundali-report-simple-hi
+a70a5b9a10d7c78df7bf786da1b78473a0c61c390718ddfaa76f13916ba93a3a  kundali-report-simple-mr
+b8d84658387711eb38db48130716b09a87e6ca5de399b5a440d605a7cd9279ae  varsh-darpan-2027-en
+cad1bbfc2ffc0ef80943aa8bb7e274daf14110608fa05ad5e9f3b15927ad36a3  varsh-darpan-2027-hi
+9a9ff61ebfcad859802b82243834a6358fdc1770aead392ef4c20a86599ff3c7  varsh-darpan-2027-mr

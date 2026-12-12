@@ -1,0 +1,26 @@
+# Every five minutes, from one minute after boot.
+#
+# FIVE MINUTES IS THE NUMBER BECAUSE OF WHAT IT COSTS TO BE WRONG. Two consecutive failures are
+# needed before it shouts, so the worst case between an outage starting and systemd recording a
+# failure is about ten minutes. The 30 November outage ran for nine and a half hours; ten minutes is
+# a different category of problem. More often than this buys little - the in-app rate alert already
+# fires inside ten minutes when the app itself is up enough to record errors - and it would put a
+# needless three fetches a minute on the box.
+#
+# OnBootSec exists because the case this is for includes "the service did not come back after a
+# reboot", and a timer that only counts from its own activation would sit quiet through exactly that.
+#
+# Persistent=false on purpose, unlike the mail timers: a missed uptime check is worthless later. The
+# question is whether the site answers NOW, and a catch-up run answering it for 03:00 at 09:00 would
+# write a reassuring success into the state file for a window nobody observed.
+[Unit]
+Description=Uptime check every five minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

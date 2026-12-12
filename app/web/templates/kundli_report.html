@@ -1,0 +1,90 @@
+{# The paid report's landing page. Conventions follow kundli_pdf.html, which is its sibling.
+
+   NO BUY BUTTON ON THIS PAGE, deliberately - see app/web/kundli_report_page.py. The report is built
+   from one specific chart, so there is nothing to buy until the reader has cast one; every call to
+   action here goes to the free kundli tool, where the upsell sits beside their own result. #}
+{% extends "base.html" %}
+{% block title %}{{ words.title }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ words.meta }}{% endblock %}
+{% block main %}
+<section class="hero"><div class="wrap">
+  <h1>{{ words.h1 }}</h1>
+  <p class="hero__sub">{{ words.lede }}</p>
+  {# THE BUY BOX, ABOVE THE FOLD, which is the whole point of it. The proprietor's audit of this
+     page: a wall of text whose only button was the free kundli, with the price somewhere below. What
+     a reader deciding whether to pay needs is now in one box - the price, the offer's name and its
+     last day, how soon the PDF arrives, what happens if it goes wrong, and where to read how the
+     chart is computed.
+
+     THE BUTTON STILL GOES TO THE FREE FORM, and the note under it says so. The report is written
+     from one specific birth chart, so until a chart exists there is nothing to generate and nothing
+     to charge for: a Buy button here would open a payment that cannot complete. #}
+  <div class="buybox">
+    <p class="buybox__name">{{ product_name }}</p>
+    <p class="buybox__price"><strong>{{ price_text }}</strong>
+      {%- if offer_was %} <s class="buybox__was">{{ offer_was }}</s>{% endif %}</p>
+    {% if offer_line %}<p class="buybox__offer">{{ offer_line }}</p>{% endif %}
+    <p class="buybox__ready">{{ words.buy_ready }}</p>
+    <p class="buybox__refund">{{ words.buy_refund }}</p>
+    <p class="reading__ask"><a class="btn btn--primary" href="{{ kundli_href }}">{{ words.buy_cta }}</a></p>
+    <p class="buybox__note small">{{ words.buy_cta_note }}</p>
+    <p class="buybox__how small"><a href="#faq">{{ words.buy_how }}</a></p>
+    <p class="buybox__gst small">{{ ui.gst_note }}</p>
+  </div>
+</div></section>
+
+<div class="wrap">
+  <section class="card" id="inside">
+    <h2>{{ words.inside_heading }}</h2>
+    {# One block per part, in the order the book prints them. The count beside the heading comes from
+       the builders, so it cannot claim a chapter the buyer does not get. #}
+    <dl class="report-parts">
+      {%- for heading, body in parts_list %}
+      <dt>{{ loop.index }}. {{ heading }}</dt>
+      <dd>{{ body }}</dd>
+      {%- endfor %}
+    </dl>
+  </section>
+
+  <section class="card" id="timeline">
+    <h2>{{ words.timeline_heading }}</h2>
+    <p>{{ words.timeline_body }}</p>
+  </section>
+
+  {% if samples %}
+  <section class="card" id="sample">
+    <h2>{{ words.sample_heading }}</h2>
+    {# THE COPY SAYS THESE ARE THE FREE PDF'S PAGES, because they are. Showing them as pages of the
+       paid book would be the one thing that makes this page worse than no page. #}
+    <p>{{ words.sample_body }}</p>
+    <div class="sample-strip">
+      {%- for sample in samples %}
+      <img src="{{ sample.src }}" width="{{ sample.width }}" height="{{ sample.height }}"
+           loading="lazy" decoding="async"
+           alt="{{ words.sample_heading }} - {{ sample.number }}">
+      {%- endfor %}
+    </div>
+    <p class="reading__ask"><a href="{{ pdf_href }}">{{ words.sample_heading }}</a></p>
+  </section>
+  {% endif %}
+
+  <section class="card" id="price">
+    <h2>{{ words.price_heading }}</h2>
+    <p>{{ words.price_body }}</p>
+    <h3>{{ words.how_heading }}</h3>
+    <p>{{ words.how_body }}</p>
+    <p class="reading__ask"><a class="btn btn--primary" href="{{ kundli_href }}">{{ words.cta }}</a></p>
+  </section>
+
+  <section class="card" id="faq">
+    <h2>{{ ui.faq_heading if ui.faq_heading else words.inside_heading }}</h2>
+    <dl class="faq">
+      {%- for question, answer in faqs %}
+      <dt>{{ question }}</dt><dd>{{ answer }}</dd>
+      {%- endfor %}
+    </dl>
+  </section>
+
+  {% if more_tools %}{% include "_more_tools.html" %}{% endif %}
+</div>
+{% endblock %}

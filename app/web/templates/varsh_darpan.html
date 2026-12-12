@@ -1,0 +1,154 @@
+{# The Varshphal 2027 sales page (renamed from Varsh Darpan by (55)-(57)). See app/web/varsh_darpan.py.
+
+   IT EXTENDS base.html, unlike the holding page it replaces. That page was standalone because it was
+   reached from a bio link on mobile data and its job was to be read in five seconds; this one is a
+   registered, indexable product page that a reader may arrive at from a search and then browse the
+   rest of the site from, so it carries the same chrome as every other page.
+
+   NO BUY BUTTON, deliberately - the module's docstring says why. The call to action is the free
+   chart, where the buyer sees their own lagna before being asked for anything. #}
+{% extends "base.html" %}
+{% block title %}{{ words.title }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ words.meta }}{% endblock %}
+{% block main %}
+<article class="vd">
+  <header class="vd__head">
+    <h1>{{ words.h1 }}</h1>
+    <picture class="vd__cover">
+      <source srcset="{{ cover.webp }}" type="image/webp">
+      <img src="{{ cover.png }}" width="420" height="560" loading="eager"
+           alt="{{ product_name }}">
+    </picture>
+    <p class="vd__tagline">{{ words.tagline }}</p>
+    <p class="vd__lede">{{ words.lede }}</p>
+  </header>
+
+  <section class="vd__buy card" aria-labelledby="vd-buy">
+    <h2 id="vd-buy">{{ words.buy_heading }}</h2>
+    <p class="vd__price">
+      <strong>{{ words.buy_price }}</strong>
+      {% if list_price %}<s class="vd__was">{{ words.buy_was }}</s>
+      <span class="vd__offer">{{ words.buy_offer }}</span>{% endif %}
+    </p>
+    <p>{{ words.buy_what }}</p>
+    {% if not sellable %}<p class="vd__soon">{{ words.buy_soon }}</p>{% endif %}
+    <p><a class="btn btn--primary" href="{{ kundli_href }}#form">{{ words.buy_cta }}</a></p>
+    <p class="vd__why">{{ words.buy_why_chart }}</p>
+    <p class="vd__needs">{{ words.buy_needs }}</p>
+  </section>
+
+  <section class="card card--warn" aria-labelledby="vd-notime">
+    <h2 id="vd-notime">{{ words.no_time_heading }}</h2>
+    <p>{{ words.no_time }}</p>
+  </section>
+
+  <section aria-labelledby="vd-inside">
+    <h2 id="vd-inside">{{ words.inside_heading }}</h2>
+    <p>{{ words.inside_lede }}</p>
+    <ol class="vd__chapters">
+      {% for key, heading, blurb in chapters %}
+      <li><h3>{{ heading }}</h3><p>{{ blurb }}</p></li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section aria-labelledby="vd-windows">
+    <h2 id="vd-windows">{{ words.windows_heading }}</h2>
+    <p>{{ words.windows_body }}</p>
+  </section>
+
+  <section aria-labelledby="vd-dasha">
+    <h2 id="vd-dasha">{{ words.dasha_heading }}</h2>
+    <p>{{ words.dasha_body }}</p>
+  </section>
+
+  <section aria-labelledby="vd-shani">
+    <h2 id="vd-shani">{{ words.shani_heading }}</h2>
+    <p>{{ words.shani_body }}</p>
+  </section>
+
+  <section class="vd__sample" aria-labelledby="vd-sample">
+    <h2 id="vd-sample">{{ words.sample_heading }}</h2>
+    <p class="vd__note">{{ words.sample_note }}</p>
+    <blockquote class="vd__excerpt">
+      <h3>{{ words.sample_window_heading }}</h3>
+      <p>{{ words.sample_window_body }}</p>
+    </blockquote>
+    <p>{{ words.sample_reading }}</p>
+
+    <figure class="vd__pages">
+      {% for page in samples %}
+      <span class="vd__page">
+        <picture>
+          <source srcset="{{ page.webp }}" type="image/webp">
+          <img src="{{ page.png }}" width="840" height="1190" loading="lazy"
+               alt="{{ page.caption }}">
+        </picture>
+        <span class="vd__page-caption">{{ page.caption }}</span>
+      </span>
+      {% endfor %}
+      <figcaption class="vd__note">{{ words.sample_pages_note }}</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="vd-who">
+    <h2 id="vd-who">{{ words.who_heading }}</h2>
+    <ul class="vd__for">{% for line in who_for %}<li>{{ line }}</li>{% endfor %}</ul>
+    <ul class="vd__notfor">{% for line in who_not_for %}<li>{{ line }}</li>{% endfor %}</ul>
+  </section>
+
+  <section aria-labelledby="vd-made">
+    <h2 id="vd-made">{{ words.made_heading }}</h2>
+    <ol class="vd__made">{% for line in made_points %}<li>{{ line }}</li>{% endfor %}</ol>
+  </section>
+
+  <section aria-labelledby="vd-print">
+    <h2 id="vd-print">{{ words.print_heading }}</h2>
+    <p>{{ words.print_body }}</p>
+  </section>
+
+  <section aria-labelledby="vd-remedies">
+    <h2 id="vd-remedies">{{ words.remedies_heading }}</h2>
+    <p>{{ words.remedies_body }}</p>
+  </section>
+
+  <section aria-labelledby="vd-after">
+    <h2 id="vd-after">{{ words.after_heading }}</h2>
+    <p>{{ words.after_body }}</p>
+  </section>
+
+  <section aria-labelledby="vd-languages">
+    <h2 id="vd-languages">{{ words.languages_heading }}</h2>
+    <p>{{ words.languages_body }}</p>
+  </section>
+
+  <section aria-labelledby="vd-why-now">
+    <h2 id="vd-why-now">{{ words.why_now_heading }}</h2>
+    <p>{{ words.why_now_body }}</p>
+  </section>
+
+  <section class="card card--quiet" aria-labelledby="vd-honest">
+    <h2 id="vd-honest">{{ words.honest_heading }}</h2>
+    <ul>{% for line in honest_points %}<li>{{ line }}</li>{% endfor %}</ul>
+  </section>
+
+  <section aria-labelledby="vd-faq">
+    <h2 id="vd-faq">{{ words.faq_heading }}</h2>
+    <dl class="vd__faq">
+      {% for question, answer in faqs %}
+      <dt>{{ question }}</dt><dd>{{ answer }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+
+  {# A DIV, NOT A <footer>. An article's own footer is valid HTML, but tests/test_pages_i18n.py
+     reads the site chrome as "everything from the first <footer> tag onwards" - so an inner one
+     makes this page's closing call to action look like a footer link that has left its language
+     tree, which is exactly what it reported. The guard is right about the chrome; this block is
+     page content, so it no longer claims to be a footer. #}
+  <div class="vd__foot">
+    <p><a class="btn btn--primary" href="{{ kundli_href }}#form">{{ words.footer_cta }}</a></p>
+    <p class="vd__note">{{ words.footer_note }}</p>
+  </div>
+</article>
+{% endblock %}

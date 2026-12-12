@@ -1,0 +1,37 @@
+# TOMORROW'S READING, generated this morning, because the video pipeline needs 12/12 by noon.
+#
+# WHY THIS UNIT EXISTS AT ALL. The day-ahead generation was built on 1 December inside the
+# application's own APScheduler (app/rashifal/scheduler.py, jobs rashifal-day-ahead at 10:00 and
+# 13:00). That scheduler only starts when RASHIFAL_SCHEDULER=1, and production sets 0 on purpose -
+# deploy/env.production.example says "keep 0: the systemd timer does the refresh". So on the live
+# server those jobs have never run, nothing ever asked for tomorrow's date, and the 4 December feed
+# was 0/12 at 21:00 on the 3rd with nothing visibly broken. A timer is what production runs, so the
+# day-ahead generation belongs in one.
+#
+# Pair: rashifal-day-ahead-final.service, which runs the same thing at 11:00 with --sync. See its
+# header for why the deadline needs a non-batched last run.
+[Unit]
+Description=Rashifal: generate TOMORROW's reading (and next Monday's week on a Sunday)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=astro
+Group=astro
+WorkingDirectory=/srv/astrology
+ExecStart=/srv/astrology/.venv/bin/python scripts/rashifal_refresh.py --day-ahead
+TimeoutStartSec=4h
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/srv/astrology/var
+UMask=0027
+
+# PROVISIONAL, and marked so deliberately: this unit generates content and may render, but its
+# footprint has not been measured on the server the way the app's and the suite's were. 2 GB is set
+# to catch a runaway rather than to size the job. If it ever gets killed here, that is the measurement
+# arriving the hard way - raise it and say so.
+MemoryMax=2G

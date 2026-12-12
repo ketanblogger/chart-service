@@ -1,0 +1,54 @@
+{
+  "_comment": [
+    "The /links page: one button per entry, shown in this order. CHANGE URLS HERE, not in the code.",
+    "",
+    "`page` names a key in app/web/i18n.py PAGES and is the better form: the button follows that page",
+    "if its URL ever changes, and a typo is caught by the tests rather than by a customer. `href` is a",
+    "literal path for anything outside the registry. Give one or the other, never both.",
+    "",
+    "`params` fills a templated page URL, e.g. {\"year\": 2027} for the yearly hub.",
+    "",
+    "A deploy replaces this file along with the rest of the tree. To change the buttons on a running",
+    "site without a deploy, point LINKS_CONFIG at a copy kept outside the repository."
+  ],
+  "buttons": [
+    {
+      "id": "chat",
+      "page": "consultation",
+      "label": "ज्योतिषी से बात करें",
+      "note": "अपना सवाल पूछिए, जवाब आपकी कुंडली से",
+      "emoji": "💬"
+    },
+    {
+      "id": "report",
+      "page": "kundli-report",
+      "label": "विस्तृत कुंडली — जीवन दर्पण",
+      "note": "आपकी पूरी कुंडली, PDF में · {price}",
+      "emoji": "📖",
+      "product": "kundali-report"
+    },
+    {
+      "id": "varsh-darpan",
+      "href": "/hi/varshphal/2027",
+      "label": "वर्षफल 2027",
+      "note": "2027 का महीना-दर-महीना विवरण{soon}",
+      "emoji": "🗓️",
+      "product": "varsh-darpan-2027"
+    },
+    {
+      "id": "rashifal-today",
+      "page": "rashifal-hub",
+      "label": "आज का मुफ़्त राशिफल",
+      "note": "बारह राशियाँ, हर रोज़ नया",
+      "emoji": "☀️"
+    },
+    {
+      "id": "rashifal-2027",
+      "page": "rashifal-year-hub",
+      "params": {"year": 2027},
+      "label": "वार्षिक राशिफल 2027",
+      "note": "अपनी राशि चुनिए, पूरे साल का हाल",
+      "emoji": "✨"
+    }
+  ]
+}

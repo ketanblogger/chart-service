@@ -1,0 +1,39 @@
+# Rashifal refresh. Installed in Phase 8:
+#   sudo cp deploy/systemd/rashifal-refresh.* /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now rashifal-refresh.timer
+#   systemctl list-timers rashifal-refresh.timer ; journalctl -u rashifal-refresh.service -n 100
+# Adjust User / WorkingDirectory to the deploy location. Do NOT also set RASHIFAL_SCHEDULER=1 (harmless - the
+# database lease prevents a double run - but pointless).
+[Unit]
+Description=Rashifal refresh: regenerate the pages whose period window has rolled over
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=astro
+Group=astro
+WorkingDirectory=/srv/astrology
+# .env is read by the app itself (python-dotenv); nothing secret lives in this unit.
+# --midnight, NOT --period all. `--period all` regenerates today's page, and today's page was
+# already written yesterday morning into the dated row that the afternoon's videos were cut from.
+# Regenerating it spent thirty-six model calls the design had declared free and let the page
+# disagree with a published reel about the same day. --midnight copies that row instead, and
+# regenerates only a rashi whose dated row is missing or short of a language.
+ExecStart=/srv/astrology/.venv/bin/python scripts/rashifal_refresh.py --midnight
+# Exit 1 = some pages failed and kept their old content; the unit shows as failed so monitoring can alert.
+TimeoutStartSec=8h
+Nice=10
+# Same sandbox as astrology.service: the job only writes to var/ (app.db).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/srv/astrology/var
+UMask=0027
+
+# PROVISIONAL, and marked so deliberately: this unit generates content and may render, but its
+# footprint has not been measured on the server the way the app's and the suite's were. 2 GB is set
+# to catch a runaway rather than to size the job. If it ever gets killed here, that is the measurement
+# arriving the hard way - raise it and say so.
+MemoryMax=2G

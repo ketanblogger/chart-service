@@ -1,0 +1,115 @@
+{# /support - the customer's way to reach a person. See app/web/support.py.
+
+   IT EXTENDS base.html, unlike varsh_darpan_soon.html: this page is reached from the footer of
+   whatever page the customer happens to be on when something has gone wrong, so it must carry the
+   same chrome they were just looking at - and the footer they came from. #}
+{% extends "base.html" %}
+{% block title %}{{ copy.title }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ copy.description }}{% endblock %}
+{% block robots %}{{ robots }}{% endblock %}
+{% block main %}
+<section class="hero"><div class="wrap">
+  <h1>{{ copy.heading }}</h1>
+  {% if not done %}<p class="hero__sub">{{ copy.intro }}</p>{% endif %}
+</div></section>
+
+<section class="section"><div class="wrap wrap--narrow">
+{% if done %}
+  {# THE ANSWER, NOT A REDIRECT. A post that lands back on an empty form leaves the person wondering
+     whether it went anywhere - which, for somebody who is already not being heard, is the whole
+     complaint again. #}
+  <div class="card">
+    <h2>{{ copy.thanks_heading }}</h2>
+    <p>{{ copy.thanks }}</p>
+    {# THE PROMISE, AND THE REFERENCE, on the page and not only in the e-mail - which may take
+       minutes, or land in a spam folder, while this is what they are looking at now. #}
+    <p><b>{{ copy.within_24 }}</b></p>
+    {% if reference %}<p class="muted">{{ copy.your_reference % reference }}</p>{% endif %}
+  </div>
+{% else %}
+  {% if problem %}<div class="card card--warn" role="alert"><p>{{ problem }}</p></div>{% endif %}
+
+  <form method="post" class="form">
+    <p class="field">
+      <label for="support-email">{{ copy.email_label }}</label>
+      <input type="email" id="support-email" name="email" maxlength="200" required
+             autocomplete="email" value="{{ sent.email }}">
+      <span class="field-hint">{{ copy.email_help }}</span>
+    </p>
+    <p class="field">
+      <label for="support-order">{{ copy.order_label }}</label>
+      {# PICK ONE OF THEIR OWN ORDERS (decision 36). The free-text box asked somebody who already
+         has a problem to find an order id in a payment e-mail and copy it correctly, which is the
+         friction that turns a complaint into a shrug. Signed out there is no list, so that route
+         keeps the text field - it still works for a visitor with an order and no account.
+         Product and date only in the label: guardrail (4) keeps birth details out of a ticket, and
+         a dropdown spelling somebody's date of birth would put it there on every visit. #}
+      {% if my_orders %}
+      <select id="support-order" name="order_id">
+        <option value="">{{ copy.order_none }}</option>
+        {% for o in my_orders %}
+        <option value="{{ o.id }}"{% if sent.order_id == o.id %} selected{% endif %}>{{ o.label }}</option>
+        {% endfor %}
+      </select>
+      {% else %}
+      <input type="text" id="support-order" name="order_id" maxlength="64" value="{{ sent.order_id }}">
+      {% endif %}
+      <span class="field-hint">{{ copy.order_help }}</span>
+    </p>
+    <p class="field">
+      <label for="support-category">{{ copy.category_label }}</label>
+      {# SIX NAMED CHOICES, not free text: a queue sorted by whatever people typed cannot be
+         triaged. `selected` keeps their answer when the form comes back with a complaint. #}
+      <select id="support-category" name="category" required>
+        {% for key, label in categories %}
+        <option value="{{ key }}"{% if sent.category == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </p>
+    <p class="field">
+      <label for="support-body">{{ copy.body_label }}</label>
+      <textarea id="support-body" name="body" rows="7" maxlength="{{ max_body }}" required>{{ sent.body }}</textarea>
+    </p>
+    <p><button class="btn btn--primary" type="submit">{{ copy.submit }}</button></p>
+  </form>
+{% endif %}
+</div></section>
+
+{# THEIR OWN CONVERSATIONS, only when the session says who they are. `mine` is empty for a
+   signed-out visitor, so this whole block disappears and the page is exactly the form it was.
+   No JavaScript: each reply is a plain urlencoded POST back to this same URL, carrying the ticket
+   id in a hidden field - which the route checks against the SESSION rather than trusting. #}
+{% if mine %}
+<section class="section" aria-labelledby="support-threads"><div class="wrap wrap--narrow">
+  <h2 id="support-threads">{{ copy.thread_heading }}</h2>
+  {% for item in mine %}
+  <article class="card ticket">
+    <h3 class="ticket__subject">{{ item.subject }}</h3>
+    {# The reference a human quotes, falling back to the internal id for tickets written before
+       that column existed - a page that showed nothing for those would hide the oldest problems. #}
+    <p class="muted ticket__meta">{{ item.ticket.reference or item.ticket.id }} &middot; {{ item.status }}</p>
+    <ol class="ticket__thread">
+      {% for message in item.thread %}
+      <li class="ticket__msg ticket__msg--{{ 'us' if message.from_us else 'you' }}">
+        <p class="ticket__who">{{ copy.thread_from_us if message.from_us else copy.thread_from_you }}</p>
+        <p class="ticket__body">{{ message.body }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if item.open %}
+    <form method="post" class="form form--reply">
+      <input type="hidden" name="reply_to" value="{{ item.ticket.id }}">
+      <p class="field">
+        <label for="reply-{{ item.ticket.id }}">{{ copy.thread_reply }}</label>
+        <textarea id="reply-{{ item.ticket.id }}" name="body" rows="4" maxlength="{{ max_body }}" required></textarea>
+      </p>
+      <p><button class="btn" type="submit">{{ copy.thread_send }}</button></p>
+    </form>
+    {% else %}
+    <p class="muted">{{ copy.thread_closed }}</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div></section>
+{% endif %}
+{% endblock %}

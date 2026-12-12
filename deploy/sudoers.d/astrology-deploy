@@ -1,0 +1,14 @@
+# The root half of the deploy, and nothing else. See deploy/astrology-deploy-root for what it does,
+# what it refuses, and why it is one wrapper instead of a list of systemctl rules (visudo rejects
+# wildcards in command arguments, and the shell expands cp's globs before sudo sees them).
+#
+# INSTALL ONCE, AS ROOT:
+#   install -m 0755 -o root -g root /srv/astrology/deploy/astrology-deploy-root /usr/local/sbin/astrology-deploy-root
+#   install -m 0440 -o root -g root /srv/astrology/deploy/sudoers.d/astrology-deploy /etc/sudoers.d/astrology-deploy
+#   visudo -c
+#
+# The path is absolute because a relative command in a sudoers rule matches any binary of that name
+# anywhere on $PATH. The wrapper must be root-owned and NOT inside /srv/astrology, which astro can
+# write - otherwise this grants astro a way to run its own code as root.
+
+astro ALL=(root) NOPASSWD: /usr/local/sbin/astrology-deploy-root

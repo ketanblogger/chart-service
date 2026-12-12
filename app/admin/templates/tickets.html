@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Support tickets{% endblock %}
+{% block sub %}What a customer asked, and what a failed order raised by itself.{% endblock %}
+{% block body %}
+
+{% if view.notice %}<div class="note">{{ view.notice }}</div>{% endif %}
+
+{# THE COUNT FIRST, because this page exists to answer "is anything waiting for me?" before it answers
+   anything else. A queue you have to read to find out whether it is empty is a queue you stop opening. #}
+<div class="note">
+  <b>{{ view.counts.open }} open</b> &middot; {{ view.counts.answered }} answered &middot;
+  {{ view.counts.closed }} closed
+</div>
+
+<p class="small">
+  <a href="{{ path }}">Open first</a>
+  {% for status in view.statuses %}
+  &middot; <a href="{{ path }}?status={{ status }}">{{ view.status_labels[status] }}</a>
+  {% endfor %}
+</p>
+
+{% if not view.rows %}
+<div class="card"><p>Nothing here. A paid order that cannot be delivered opens its own ticket, so an
+empty queue means there is nothing of that kind waiting either.</p></div>
+{% endif %}
+
+{% for row in view.rows %}
+<div class="card">
+  <p>
+    <b>{{ row.subject }}</b>
+    <span class="tag">{{ row.reference }}</span>
+    {# PAST THE DAY WE PROMISED THEM. The support page says "we reply within 24 hours" in three
+       languages; this is the only place that promise can be acted on. #}
+    {% if row.overdue %}<span class="tag tag--late">{{ row.age }} waiting</span>
+    {% else %}<span class="tag">{{ row.age }}</span>{% endif %}
+    {% if row.automatic %}<span class="tag">automatic</span>{% endif %}
+    <span class="tag">{{ row.status_label }}</span>
+    <span class="tag">{{ row.language }}</span>
+  </p>
+  <p class="small">{{ row.when }} IST &middot; {{ row.email }}
+    {# THE ORDER IS A LINK, NOT A COPY. The error, the chart and the birth details live on that page
+       and nowhere else; this row deliberately carries none of them. #}
+    {% if row.order_path %}&middot; <a href="{{ row.order_path }}">{{ row.order_id }}</a>{% endif %}
+  </p>
+  {% if row.order_state %}<p class="small"><b>Order:</b> {{ row.order_state }}</p>{% endif %}
+  {# THE WHOLE CONVERSATION. This showed only the opening message, so anybody answering could not
+     see what the customer had said since - and would answer a question already withdrawn. #}
+  <ol class="ticket__thread">
+    {% for m in row.thread %}
+    <li class="{{ 'is-us' if m.from_us else 'is-them' }}">
+      <p class="small muted">{{ 'RashiKundli' if m.from_us else row.email }} &middot; {{ m.when }}</p>
+      <p>{{ m.body }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if row.note %}<p class="small"><b>Note:</b> {{ row.note }}</p>{% endif %}
+
+  {# ANSWER THEM. The endpoint and the thread both shipped this morning and there was no form on
+     this page to type into - so the reply route existed, was tested, and could not be reached by
+     the person it was built for. A browser check found it; nothing that goes through TestClient
+     ever needed a form to exist. #}
+  <form method="post" action="{{ path }}/reply">
+    <input type="hidden" name="id" value="{{ row.id }}">
+    <textarea name="body" rows="3" maxlength="4000" required
+              placeholder="Your reply - they get this by e-mail and in their thread"></textarea>
+    <button type="submit">Reply</button>
+  </form>
+
+  <form method="post" action="{{ path }}/status">
+    <input type="hidden" name="id" value="{{ row.id }}">
+    <input type="text" name="note" maxlength="4000" placeholder="What you did (optional)"
+           value="{{ row.note }}">
+    {% for status in view.statuses %}
+    {% if status != row.status %}
+    <button type="submit" name="status" value="{{ status }}">Mark {{ view.status_labels[status] }}</button>
+    {% endif %}
+    {% endfor %}
+  </form>
+
+  {# CREDIT FROM THE CONVERSATION IT WAS AGREED IN (decision 36). Its own form, so a credit can
+     never be a side effect of clicking "mark resolved" - the amount and the reason have to be
+     typed, and the reason is what the customer reads in the thread. #}
+  <form method="post" action="{{ path }}/credit">
+    <input type="hidden" name="id" value="{{ row.id }}">
+    <input type="number" name="rupees" min="1" max="5000" step="1" placeholder="₹">
+    <input type="text" name="reason" maxlength="200" required
+           placeholder="Why (the customer sees this)">
+    <button type="submit">Credit wallet</button>
+  </form>
+
+  {# Only where there is an order to re-run. A button that cannot work is worse than no button:
+     somebody clicks it on the one ticket where it matters and learns not to trust it. #}
+  {% if row.order_id %}
+  <form method="post" action="{{ path }}/refulfil">
+    <input type="hidden" name="id" value="{{ row.id }}">
+    <button type="submit">Try delivery again</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% endblock %}

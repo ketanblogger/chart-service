@@ -1,0 +1,59 @@
+{# Every ekadashi of the year, with its paksha. #}
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block meta_description %}{{ meta_description }}{% endblock %}
+{% block main %}
+<section class="hero">
+  <div class="wrap">
+    <h1>{{ h1 }}</h1>
+    <p class="hero__sub">{{ lede }}</p>
+  </div>
+</section>
+<article class="wrap content">
+  <table class="mu-table fp-ekadashi">
+    <thead><tr>
+      <th scope="col">{{ words.date }}</th>
+      <th scope="col">{{ words.weekday }}</th>
+      <th scope="col">{{ words.paksha }}</th>
+    </tr></thead>
+    <tbody>
+      {% for item in ekadashis %}
+      {# ONE EKADASHI, ONE ROW. Where the tithi is current at two sunrises the row carries both
+         dates with the tradition that keeps each - this page used to show them as two separate
+         unexplained entries, which made 2027 look like it had twenty-five ekadashis. #}
+      <tr>
+        <td class="mu-date">
+          {%- if item.shared -%}
+            {{ words.smarta }}: {{ item.date_text }}<br>{{ words.vaishnava }}: {{ item.second_date_text }}
+          {%- else -%}
+            {{ item.date_text }}
+          {%- endif -%}
+        </td>
+        <td>{% if item.shared %}{{ item.weekday }} / {{ item.second_weekday }}{% else %}{{ item.weekday }}{% endif %}</td>
+        <td>{{ item.paksha }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if has_shared %}<p class="muted">{{ words.same_ekadashi_note }}</p>{% endif %}
+
+  <section id="faq">
+    <h2>{{ words.faq_heading }}</h2>
+    <dl class="faq">
+      {%- for question, answer in faqs %}
+      <dt>{{ question }}</dt><dd>{{ answer }}</dd>
+      {%- endfor %}
+    </dl>
+  </section>
+  <section class="mu-limits">
+    <h2>{{ words.convention_heading }}</h2>
+    <p>{{ words.convention }}</p>
+  </section>
+  <nav class="mu-next">
+    <a class="button" href="{{ calendar_path }}">{{ calendar_label }}</a>
+    <a class="button button--quiet" href="{{ panchang_path }}">{{ words.cta_panchang }}</a>
+  </nav>
+  {% if guides %}{% include "_copy_blocks.html" %}{% endif %}
+</article>
+  {% if offer_2027 %}<p class="reading__ask"><a href="{{ offer_2027.href }}">{{ offer_2027.label }}</a></p>{% endif %}
+{% endblock %}

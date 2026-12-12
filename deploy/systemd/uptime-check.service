@@ -1,0 +1,50 @@
+# Fetches the site from outside the application every five minutes and fails loudly when it stops
+# answering. Install with its timer:
+#   sudo cp deploy/systemd/uptime-check.* /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now uptime-check.timer
+#   systemctl list-timers uptime-check.timer ; journalctl -u uptime-check.service -n 20
+#
+# WHY IT IS NOT PART OF THE APP'S OWN ALERTING. The in-app rules noticed the 30 November outage
+# within fifteen minutes and did their job. But every check that lives inside the application shares
+# the application's fate: if the code on disk cannot be imported, a checker that imports it cannot
+# run either - and the failure that takes every page down at once is exactly that kind. This script
+# imports nothing from app/, speaks HTTP like a visitor, and reports through its exit status.
+#
+# HOW IT REACHES A HUMAN: a second consecutive failure exits non-zero, systemd records the unit as
+# failed, and failed_timers() in app/admin/alerts.py already watches every unit shipped in
+# deploy/systemd - so this needs no new delivery path. If the whole box is down, nothing on the box
+# can tell anybody, which is what the external uptime monitor is for; that is a deliberate division
+# rather than an omission.
+#
+# ONE FAILURE IS NOT AN ALERT. A single failed fetch is a dropped packet, a restart in progress, or a
+# deploy mid-flight. The script keeps a one-line state file so the SECOND consecutive failure is the
+# one that exits non-zero.
+[Unit]
+Description=Uptime check: fetch the public pages and fail if they stop answering
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=astro
+Group=astro
+WorkingDirectory=/srv/astrology
+# BASE_URL comes from .env via the app elsewhere; here it is explicit, because this check must not
+# depend on reading the application's configuration to know what to fetch.
+Environment=BASE_URL=https://rashikundli.com
+ExecStart=/srv/astrology/.venv/bin/python scripts/uptime_check.py
+TimeoutStartSec=3m
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+# read-only, NOT true: the interpreter is a symlink into /home/astro, and ProtectHome=true hides it
+# and fails 203/EXEC.
+ProtectHome=read-only
+# The only thing it writes is var/uptime-check.json, one line of state.
+ReadWritePaths=/srv/astrology/var
+UMask=0027
+
+# A small Python run that reads the database and sends e-mail. The cap is here to stop a runaway, not
+# to size the job; nothing in it should approach this.
+MemoryMax=512M

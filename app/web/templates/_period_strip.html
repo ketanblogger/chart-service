@@ -1,0 +1,22 @@
+{# THE PERIOD SWITCHER: Today | This Week | This Month | 2027.
+
+   ONE INCLUDE FOR FOUR TEMPLATES - the hub and the reading page, in both designs - because this is a
+   navigation control and four copies of a navigation control is how three of them end up different.
+   `period_strip` is built in app/web/rashifal.py (_period_strip), which drops any entry that has no
+   page in this tree, so everything here is known to resolve.
+
+   The current page is a <span>, not a link: a chip that navigates to the page it is already on is a
+   dead click, and aria-current tells a screen reader which one it is. #}
+{% if period_strip %}
+<ul class="chip-list period-strip">
+  {%- for chip in period_strip %}
+  <li>
+    {%- if chip.current %}
+    <span class="chip" aria-current="page">{{ chip.label }}</span>
+    {%- else %}
+    <a class="chip" href="{{ chip.path }}">{{ chip.label }}</a>
+    {%- endif %}
+  </li>
+  {%- endfor %}
+</ul>
+{% endif %}

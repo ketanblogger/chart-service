@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Wallet{% endblock %}
+{% block sub %}What customers hold in their wallets - which is money owed, not money earned.{% endblock %}
+{% block body %}
+
+{% if view.notice %}<div class="note">{{ view.notice }}</div>{% endif %}
+{% if view.problem %}<div class="note"><b>Not saved.</b> {{ view.problem }}</div>{% endif %}
+
+{# THE HEADLINE IS A LIABILITY. Every rupee here is a service somebody has paid for and not yet
+   received, so it is labelled as owed - a wallet total shown beside sales figures reads like income,
+   and the GST invoice belongs to the moment the balance is SPENT. #}
+<div class="card">
+  <h2>Rs {{ "%.2f"|format(view.owed_inr) }} owed to customers</h2>
+  <p class="n">Unspent balances across {{ view.balances|length }} account(s). This is a liability:
+     it is money taken for something not yet delivered. No GST invoice is raised on a recharge; one
+     is raised when a balance buys something.</p>
+</div>
+
+<h2>Who holds a balance</h2>
+<div class="card scroll">
+  <table>
+    <thead><tr><th>Account</th><th>Balance</th><th>Entries</th><th></th></tr></thead>
+    <tbody>
+    {% for row in view.balances %}
+      <tr>
+        <td>{{ row.email }}</td>
+        <td><b>Rs {{ "%.2f"|format(row.balance_inr) }}</b></td>
+        <td>{{ row.entries }}</td>
+        <td><a href="{{ path }}?email={{ row.email|urlencode }}">statement</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4"><span class="unknown">nobody holds a balance yet</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if view.looking_at %}
+<h2>{{ view.looking_at }}</h2>
+<div class="card scroll">
+  <table>
+    <thead><tr><th>When</th><th>What</th><th>Amount</th><th>Note</th><th>Order</th></tr></thead>
+    <tbody>
+    {% for entry in view.statement %}
+      <tr>
+        <td>{{ entry.at|ist }}</td>
+        <td>{{ entry.kind }}</td>
+        <td><b>Rs {{ "%+.2f"|format(entry.delta_inr) }}</b></td>
+        <td>{{ entry.note or "-" }}</td>
+        <td>{{ entry.order_id or "-" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5"><span class="unknown">no entries</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>Adjust a balance by hand</h2>
+<div class="card">
+  <p class="n">A positive number credits, a negative number takes back. It cannot take a balance
+     below zero. The reason is recorded and is what the customer is told.</p>
+  <form method="post" action="{{ path }}/adjust">
+    <label>Account e-mail <input type="email" name="email" required
+           value="{{ view.looking_at }}" size="34"></label>
+    <label>Rupees <input type="number" name="amount_inr" step="0.01" required size="8"></label>
+    <label>Reason <input type="text" name="reason" required size="44"
+           placeholder="why this adjustment is being made"></label>
+    <button type="submit">Adjust the balance</button>
+  </form>
+</div>
+
+<h2>Thank-you credit</h2>
+<div class="card">
+  <p class="n">A credit added to the wallet after a paid report. It is OFF unless both the switch is
+     on and at least one product is named - a credit with no products named would pay nothing, and a
+     switch with no list would start paying the moment somebody added one.</p>
+  <p class="n">Currently
+     <b>{% if view.bonus_enabled %}ON{% else %}OFF{% endif %}</b>,
+     Rs {{ "%g"|format(view.bonus_inr) }} on
+     {% if view.bonus_products %}{{ view.bonus_products|join(", ") }}{% else %}no products{% endif %}.</p>
+  <form method="post" action="{{ path }}/settings">
+    <label>Rupees per report <input type="number" name="bonus_inr" step="1" min="0" max="500"
+           value="{{ "%g"|format(view.bonus_inr) }}" size="6"></label>
+    <label>Eligible products (comma-separated ids)
+      <input type="text" name="bonus_products" size="52"
+             value="{{ view.bonus_products|join(',') }}"></label>
+    <label><input type="checkbox" name="bonus_enabled" value="1"
+           {% if view.bonus_enabled %}checked{% endif %}> switched on</label>
+    <button type="submit">Save the credit settings</button>
+  </form>
+  <p class="n">Product ids that can be named:
+     {% for row in view.products %}<code>{{ row.slug }}</code>{% if row.price_inr %} (Rs {{ row.price_inr }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+</div>
+
+{% endblock %}

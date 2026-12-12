@@ -1,0 +1,85 @@
+{# The year's festivals month by month, with the ekadashis, amavasyas and purnimas beside them. #}
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block meta_description %}{{ meta_description }}{% endblock %}
+{% block main %}
+<section class="hero">
+  <div class="wrap">
+    <h1>{{ h1 }}</h1>
+    <p class="hero__sub">{{ lede }}</p>
+    <p class="hero__actions"><a class="button button--primary" href="{{ print_path }}" rel="nofollow">{{ words.print }}</a></p>
+  </div>
+</section>
+<article class="wrap content">
+  <div class="mu-months">
+    {% for month in months %}
+    <section class="mu-month{% if not month.festivals %} mu-month--empty{% endif %}">
+      <h2>{{ month.name }}</h2>
+      {% if month.festivals %}
+      <ul class="fp-list">
+        {% for item in month.festivals %}
+        <li><span class="fp-day">{{ item.day }}</span> {{ item.name }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+
+  {# TABLES, not a dot-joined run of dates. These were "7 Jan · 5 Feb · ..." - the right information
+     in a shape nobody can scan - and the day of the week, which is what people actually plan
+     around, was missing altogether. #}
+  <section class="fp-tithis">
+    <div>
+      <h2>{{ words.amavasya_heading }}</h2>
+      <table class="mu-table">
+        <thead><tr><th scope="col">{{ words.date }}</th><th scope="col">{{ words.weekday }}</th></tr></thead>
+        <tbody>
+          {%- for item in amavasyas %}
+          <tr><td class="mu-date">{{ item.date_text }}</td><td>{{ item.weekday }}</td></tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h2>{{ words.purnima_heading }}</h2>
+      <table class="mu-table">
+        <thead><tr><th scope="col">{{ words.date }}</th><th scope="col">{{ words.weekday }}</th></tr></thead>
+        <tbody>
+          {%- for item in purnimas %}
+          <tr><td class="mu-date">{{ item.date_text }}</td><td>{{ item.weekday }}</td></tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p class="muted">{{ words.tithi_table_note }}</p>
+
+  <section id="faq">
+    <h2>{{ words.faq_heading }}</h2>
+    <dl class="faq">
+      {%- for question, answer in faqs %}
+      <dt>{{ question }}</dt><dd>{{ answer }}</dd>
+      {%- endfor %}
+    </dl>
+  </section>
+
+  <section class="mu-limits">
+    <h2>{{ words.convention_heading }}</h2>
+    <p>{{ words.convention }}</p>
+  </section>
+
+  <nav class="mu-next">
+    {# The DIWALI page's own heading, not this page's. `h1` here is the calendar's, so the button
+       linked to Diwali while announcing itself as the calendar - the third time in this batch a
+       button has been labelled with the wrong thing, and the third time a screenshot found it. #}
+    <a class="button" href="{{ diwali_path }}">{{ diwali_label }}</a>
+    <a class="button" href="{{ ekadashi_path }}">{{ words.ekadashi_heading }}</a>
+    {%- for link in muhurat_links %}
+    <a class="button button--quiet" href="{{ link.href }}">{{ link.label }}</a>
+    {%- endfor %}
+  </nav>
+  {% if guides %}{% include "_copy_blocks.html" %}{% endif %}
+</article>
+  {% if offer_2027 %}<p class="reading__ask"><a href="{{ offer_2027.href }}">{{ offer_2027.label }}</a></p>{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{# The same page in the full-width design. THE SHELL CHANGES AND NOTHING ELSE: the contents come from
+   _order_fix_body.html, the file the previous shell includes, so the form's ids and classes - which
+   the tests and app.js depend on - cannot differ between the two.
+
+   This page is new, so it has no previous design to be left behind on; it gets a v2 shell anyway,
+   because without one it would render in the old design beside an order page that renders in the new
+   one, which is the seam a customer would actually see. #}
+
+{% block body_class %} class="design-v2"{% endblock %}
+{% block title %}{{ words.title }} - {{ site_name }}{% endblock %}
+{% block meta_description %}{{ words.title }}{% endblock %}
+{% block head_extra %}
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/static/css/design-v2.css?v={{ static_version }}">
+{% endblock %}
+
+{% block main %}
+<div id="design-v2" class="v2">
+<div class="wrap order order-fix v2-order-page">
+  {% include "_order_fix_body.html" %}
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/app.js?v={{ static_version }}" defer></script>
+{% endblock %}

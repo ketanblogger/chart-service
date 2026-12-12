@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{# "Check the birth details", /order/{token}/fix, in the previous design. The token is the credential,
+   exactly as on /order/{token}: noindex, no-store, no referrer.
+
+   NO CSRF TOKEN, and that is a decision rather than an omission. The secret on this page IS the order
+   token in the URL: anybody who can forge this POST already has the one string needed to open the
+   order itself and do it directly, so a second token would protect nothing. No other form on the site
+   carries one either - biodata, numerology and marriage_timing all post plainly.
+
+   The contents are in _order_fix_body.html, which the v2 shell includes too. #}
+
+{% block title %}{{ words.title }} - {{ site_name }}{% endblock %}
+{% block meta_description %}{{ words.title }}{% endblock %}
+{% block head_extra %}
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+{% endblock %}
+
+{% block main %}
+<div class="wrap order order-fix">
+  {% include "_order_fix_body.html" %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/app.js?v={{ static_version }}" defer></script>
+{% endblock %}

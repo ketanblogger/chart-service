@@ -1,0 +1,126 @@
+{# "shaadi kab hogi" - the chart's indications and the supportive periods, never a date.
+   Words: `words` (app/web/marriage_timing.py COPY). The result is rendered client-side from /api/chart. #}
+{% extends "base.html" %}
+{% from "_person_fields.html" import person_fields with context %}
+
+{% block title %}{{ words.title }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ words.meta }}{% endblock %}
+
+{% block main %}
+<section class="hero">
+  <div class="wrap">
+    <h1>{{ words.h1 }}</h1>
+    <p class="hero__sub">{{ words.intro }}</p>
+  </div>
+</section>
+
+<div class="wrap">
+  {# THE HONEST LINE GOES FIRST, above the form, not in a footnote. Somebody who came here for a date
+     should read that there isn't one before they type their birth details in, not after. #}
+  <p class="banner banner--info" id="honest">{{ words.honest }}</p>
+
+  <section class="card" id="chart-form" aria-labelledby="form-heading">
+    <h2 id="form-heading">{{ words.form_heading }}</h2>
+    {# POST: a birth date, a time and a city in a query string would reach the server log, the browser
+       history and the Referer header of the next link the reader clicks. #}
+    <form id="marriage-form" method="post" action="">
+      {# A BLANK TIME IS ALLOWED HERE AND NOWHERE ELSE. Leaving it empty gets the Moon-sign
+         reading rather than an error, which is the whole point of the without-time mode - and with
+         the field `required` that mode could not be reached from a browser at all. #}
+      {{ person_fields(time_optional=True) }}
+      <p class="field__hint">{{ words.time_optional_hint }}</p>
+      <button type="submit" class="btn btn--primary">{{ words.h1 }}</button>
+    </form>
+  </section>
+
+  {% if result %}
+  <section class="card" id="result" aria-labelledby="result-heading">
+    <h2 id="result-heading">{{ words.what_chart_says }}</h2>
+    <dl class="marriage__facts">
+      <dt>{{ words.seventh }}</dt><dd>{{ result.seventh }}</dd>
+      <dt>{{ words.lord }}</dt>
+      <dd>{{ result.lord }}{% if result.lord_house %} — {{ words.in_house }} {{ result.lord_house }}{% endif %}</dd>
+      <dt>{{ words.karaka }}</dt>
+      <dd>{% for k in result.karakas %}{{ k.graha }}{% if k.house %} ({{ words.in_house }} {{ k.house }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+      <dt>{{ words.occupants }}</dt>
+      <dd>{{ result.occupants | join(', ') if result.occupants else '—' }}</dd>
+    </dl>
+
+    <h3>{{ words.windows }}</h3>
+    {% if result.windows %}
+    <ul class="marriage__windows">
+      {% for w in result.windows %}
+      <li><strong>{{ w.from }} – {{ w.to }}</strong> <span class="pill">{{ w.strength }}</span>
+        <span class="muted">{{ words.because }} {{ w.why }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">{{ words.none }}</p>{% endif %}
+
+    <h3>{{ words.transits }}</h3>
+    {% if result.openings %}
+    <ul class="marriage__transits">
+      {% for o in result.openings %}<li>{{ o.text }}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="muted">{{ words.no_transit }}</p>{% endif %}
+
+    <p class="fact__sub">{{ words.caveat }}</p>
+  </section>
+  {% endif %}
+
+  {# OUTSIDE the result block: somebody who has not submitted anything still wants to ask, and a CTA that
+     only exists after a form is one most readers never see. #}
+  {# THE FULL READING, at the result and nowhere else - see _offer() for why this is a link rather
+     than a buy button. Absent entirely unless site.RESULT_UPSELL is on. #}
+  {# THE WEAKER ANSWER, when no birth time was given. It names what is missing instead of leaving
+     the reader to assume it was included, and offers the birth-time WINDOW form, because forty
+     minutes is usually enough to settle the lagna and get the real reading. #}
+  {% if without_time %}
+  <section class="wrap fact" aria-labelledby="wt-heading">
+    <h2 id="wt-heading">{{ words.wt_heading }}</h2>
+    {% if without_time.moon_unsafe %}
+    <p>{{ words.wt_unsafe }}</p>
+    {% else %}
+    <p>{{ words.wt_missing }}</p>
+    <p><strong>{{ words.wt_moon | replace("{moon}", without_time.moon) }}</strong></p>
+    <h3>{{ words.wt_openings }}</h3>
+    {% if without_time.openings %}
+    <ul>
+      {% for o in without_time.openings %}<li>{{ o.text }}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="muted">{{ words.wt_none }}</p>{% endif %}
+    {% endif %}
+    <p class="fact__sub">{{ words.wt_offer }}</p>
+    <p class="fact__sub">{{ words.caveat }}</p>
+  </section>
+  {% endif %}
+
+  {% if offer %}
+  <section class="cta" aria-labelledby="offer-heading">
+    <h2 id="offer-heading">{{ offer.heading }}</h2>
+    <p>{{ offer.text }}</p>
+    <p><a class="btn btn--cta" href="{{ offer.path }}">{{ offer.button }}</a></p>
+  </section>
+  {% endif %}
+
+  <p class="reading__ask"><a href="{{ href('consultation') }}?topic=marriage">{{ words.ask }}</a></p>
+
+  {# THE QUESTIONS, and the two tools the last two answers name. The page was 713 words against
+     1,878 to 3,893 on the four calculator pages, which is thin for a query this contested. #}
+  {% if words.faqs %}
+  <section class="wrap" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">{{ words.faq_heading }}</h2>
+    <dl class="faq">
+      {% for question, answer in words.faqs %}
+      <dt>{{ question }}</dt>
+      <dd>{{ answer }}</dd>
+      {% endfor %}
+    </dl>
+    <p>
+      <a href="{{ href('mangal-dosha') }}">{{ words.link_mangal }}</a>
+      &middot;
+      <a href="{{ href('matching') }}">{{ words.link_matching }}</a>
+    </p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

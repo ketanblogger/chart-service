@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Work report{% endblock %}
+{% block sub %}Both projects on one screen. Reports are posted by each team's agent; decisions below
+  are yours. All times IST. Signed in as {{ actor }}.{% endblock %}
+{% block body %}
+
+<div class="card">
+  <h2>Decisions</h2>
+  <p class="note">These direct ordinary work &mdash; what to build next, wording, priorities, ordering,
+    what to drop &mdash; and the teams pick them up within a few minutes. A push, a deploy, a payment,
+    a credential change or anything else outward-facing still waits for your word directly, which is
+    what the <em>Waiting for you</em> list below is for.</p>
+  <form method="post" action="{{ path }}/decision">
+    <p>
+      <label>For
+        <select name="team">
+          {% for team in decision_teams %}<option value="{{ team }}">{{ team }}</option>{% endfor %}
+        </select>
+      </label>
+    </p>
+    <p><textarea name="body" rows="3" cols="80" required
+        placeholder="One decision, in your own words."></textarea></p>
+    <p><button type="submit">Add decision</button></p>
+  </form>
+
+  {% if decisions %}
+  <table>
+    <thead><tr><th>When</th><th>For</th><th>Decision</th></tr></thead>
+    <tbody>
+      {% for item in decisions %}
+      <tr>
+        <td class="quiet">{{ item.created_at|ist }}</td>
+        <td><span class="pill">{{ item.team }}</span></td>
+        <td>{{ item.body }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="quiet">No decisions yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Waiting for you</h2>
+  {% if waiting %}
+  <table>
+    <thead><tr><th>Since</th><th>Team</th><th>What</th><th></th></tr></thead>
+    <tbody>
+      {% for item in waiting %}
+      <tr>
+        <td class="quiet">{{ item.created_at|ist }}</td>
+        <td><span class="pill">{{ item.team }}</span></td>
+        <td>{{ item.body }}{% if item.detail %}<br><span class="quiet">{{ item.detail }}</span>{% endif %}</td>
+        <td>
+          <form method="post" action="{{ path }}/resolve">
+            <input type="hidden" name="entry_id" value="{{ item.id }}">
+            <button type="submit">Done</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="quiet">Nothing is waiting on you.</p>
+  {% endif %}
+</div>
+
+{% for team in teams %}
+<div class="card">
+  <h2>{{ team.label }}</h2>
+  {# WHAT SOMEBODY OPENS THIS PAGE TO ASK: is anything coming, or has this gone quiet. Stated by the
+     team in its own report rather than computed here, because only the team knows. #}
+  <p class="{% if team.next_check %}note{% else %}quiet{% endif %}">
+    {% if team.next_check %}Next check: {{ team.next_check }} IST{% else %}No next check stated{% endif %}
+  </p>
+  {% if not team.configured %}
+  <p class="alert">This team has no token configured, so nothing it posts will be accepted. Set
+    <code>WORK_REPORT_TOKEN_{{ team.key|upper }}</code> in that project's own <code>.env</code>.</p>
+  {% endif %}
+
+  {% if team.questions %}
+  <h3>Open questions</h3>
+  <table>
+    <thead><tr><th>Asked</th><th>Question</th><th>If you don't answer</th><th></th></tr></thead>
+    <tbody>
+      {% for item in team.questions %}
+      <tr>
+        <td class="quiet">{{ item.created_at|ist }}</td>
+        <td>{{ item.body }}</td>
+        <td class="quiet">{{ item.detail or 'no default stated' }}</td>
+        <td>
+          <form method="post" action="{{ path }}/resolve">
+            <input type="hidden" name="entry_id" value="{{ item.id }}">
+            <button type="submit">Close</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h3>Status reports</h3>
+  {% if team.reports %}
+    {% for item in team.reports %}
+    <div class="note">
+      <p class="quiet">{{ item.created_at|ist }}</p>
+      <p style="white-space: pre-wrap">{{ item.body }}</p>
+      {% if item.detail %}<p class="quiet" style="white-space: pre-wrap">{{ item.detail }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+  <p class="quiet">No reports yet.</p>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% endblock %}

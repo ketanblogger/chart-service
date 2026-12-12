@@ -1,0 +1,11 @@
+# 11:00 IST: the last chance before the 12:00 deadline, deliberately not batched.
+[Unit]
+Description=Rashifal day-ahead final run at 11:00 IST
+
+[Timer]
+OnCalendar=*-*-* 11:00:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

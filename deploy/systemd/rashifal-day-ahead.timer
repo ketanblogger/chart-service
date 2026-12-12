@@ -1,0 +1,19 @@
+# 06:30 and 09:30 IST. BOTH BEFORE THE DEADLINE, AND THAT IS THE POINT.
+#
+# The requirement is 12/12 on the feed by 12:00 IST. A batch is asynchronous and may legitimately
+# take up to RASHIFAL_BATCH_TIMEOUT_MINUTES (180), so a run that starts at 10:00 can still be
+# waiting at 13:00 with nothing wrong - which is how a noon deadline is missed by a system that
+# reports success. 06:30 leaves three clear hours; 09:30 leaves two and a half and picks up anything
+# the first run failed or left partial. A page that is already complete is skipped, so the second
+# run usually costs nothing.
+[Unit]
+Description=Rashifal day-ahead generation at 06:30 and 09:30 IST
+
+[Timer]
+OnCalendar=*-*-* 06:30:00 Asia/Kolkata
+OnCalendar=*-*-* 09:30:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,96 @@
+{# "My wallet": the balance, the four recharge amounts, and what the money has been used for.
+
+   THIS PAGE DID NOT EXIST. The ledger, the top-up tiers, the gateway split and the admin screen all
+   went live working while the site said nothing about any of it - /wallet was a 404 and no template
+   carried the word, so the only way a customer could reach their own balance was to POST JSON by
+   hand. A balance nobody can find is money they cannot spend.
+
+   NO BIRTH DATA AND NO ADDRESSES BEYOND THE ACCOUNT'S OWN, like the orders page: this is money.
+   Every field is built in app/web/auth_routes._add_wallet, including the entry labels, so nothing
+   here reaches into a ledger row - `key` is the idempotency token the exactly-once guarantee rests
+   on, and Entry.public() is what the route reads. #}
+{% extends "base.html" %}
+
+{% block body_class %} class="design-v2"{% endblock %}
+{% block title %}{{ auth.wallet_title }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ auth.wallet_title }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block head_extra %}
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/static/css/design-v2.css?v={{ static_version }}">
+{% endblock %}
+
+{% block main %}
+<div id="design-v2" class="v2">
+<div class="wrap v2-orders">
+  <header class="v2-orders__head">
+    <h1>{{ auth.wallet_h1 }}</h1>
+    <p class="muted">{{ auth.signed_in_as }} <strong>{{ email }}</strong>
+      <button type="button" class="btn btn--ghost" id="sign-out">{{ auth.sign_out }}</button></p>
+  </header>
+
+  <section class="v2-order" aria-label="{{ auth.wallet_balance_label }}">
+    <div class="v2-order__what">
+      <strong>{{ auth.wallet_balance_label }}</strong>
+      <span class="muted small">{{ auth.wallet_intro.replace('{email}', email) }}</span>
+    </div>
+    <div class="v2-order__amount" id="wallet-balance-amount">₹{{ balance_inr }}</div>
+  </section>
+
+  {% if topup_available %}
+  <section class="v2-orders__head">
+    <h2>{{ auth.wallet_add_heading }}</h2>
+    <p class="muted small">{{ auth.wallet_add_note }}</p>
+    {# Every message the script can show is an attribute here, so the strings stay in pages.py with
+       the rest of the copy and stay translated. The script never composes user-facing text. #}
+    {# `data-wallet-topup` as well as the id: app/static/js/wallet.js drives EVERY root carrying that
+       attribute, so the header chip's sheet and this page are one implementation rather than two. The
+       id stays because the CSS and the browser check both use it. #}
+    <div id="wallet-topup" data-wallet-topup
+         data-login-path="{{ login_path }}"
+         data-starting="{{ auth.wallet_js_starting }}"
+         data-confirming="{{ auth.wallet_js_confirming }}"
+         data-done="{{ auth.wallet_js_done }}"
+         data-slow="{{ auth.wallet_js_slow }}"
+         data-cancelled="{{ auth.wallet_js_cancelled }}"
+         data-failed="{{ auth.wallet_js_failed }}">
+      {% for amount in quick_amounts %}
+      <button type="button" class="btn" data-amount="{{ amount }}">₹{{ amount }}</button>
+      {% endfor %}
+    </div>
+    <p class="muted small" id="wallet-say" data-wallet-say role="status" aria-live="polite"></p>
+  </section>
+  {% endif %}
+
+  <p class="muted small"><a href="{{ terms_path }}#wallet">{{ auth.wallet_terms }}</a></p>
+
+  <section>
+    <h2>{{ auth.wallet_recent }}</h2>
+    {% if entries %}
+    <ul class="v2-orderlist">
+      {% for entry in entries %}
+      <li class="v2-order">
+        <div class="v2-order__what">
+          <strong>{{ entry.label }}</strong>
+          <span class="muted small">{{ entry.when }}{% if entry.note %} — {{ entry.note }}{% endif %}</span>
+        </div>
+        <div class="v2-order__amount">{{ '+' if entry.incoming else '−' }}₹{{ entry.amount_inr }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">{{ auth.wallet_empty }}</p>
+    {% endif %}
+  </section>
+
+  <p><a href="{{ orders_path }}">{{ auth.orders_title }}</a></p>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{# pay.js first and in this order: wallet.js uses AstroPay.loadCheckout, and `defer` keeps the order. #}
+<script src="/static/js/pay.js?v={{ static_version }}" defer data-pay
+        data-enabled="{{ '1' if topup_available else '0' }}"></script>
+<script src="/static/js/wallet.js?v={{ static_version }}" defer></script>
+{% endblock %}

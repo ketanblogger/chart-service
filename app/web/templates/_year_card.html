@@ -1,0 +1,18 @@
+{# THE HIGHLIGHTED 2027 ENTRY, near the top of the hub and of each sign's daily page.
+
+   December and January are when the year ahead is searched, and before this the only way to it from
+   the busiest page on the site was a line in the footer. The heading is the tree's own `year_link`
+   string, so all three languages read correctly with no new copy.
+
+   The paid line is the approved 2027 offer and disappears with site.OFFER_2027. The card does not:
+   the free year reading is published either way, and hiding the way to it along with the offer
+   would restore the gap this card exists to close. #}
+{% if year_card %}
+<section class="card year-card" id="year-ahead">
+  <h2 class="year-card__title"><a href="{{ year_card.path }}">{{ year_card.heading }}</a></h2>
+  {%- if year_card.offer %}
+  <p class="year-card__line">{{ year_card.offer.line }}</p>
+  <p class="year-card__cta"><a class="btn btn--primary" href="{{ year_card.offer.href }}">{{ year_card.offer.label }}</a></p>
+  {%- endif %}
+</section>
+{% endif %}

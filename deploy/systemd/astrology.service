@@ -1,0 +1,68 @@
+# The web app (uvicorn behind nginx). Install:
+#   sudo cp deploy/systemd/astrology.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now astrology
+#   systemctl status astrology ; journalctl -u astrology -n 100 -f
+# With APP_ENV=production a bad configuration makes the unit fail at start with the reason in the journal
+# (SESSION_SECRET missing, BASE_URL not https, REPORTS_UNLOCKED set, var/ not writable).
+[Unit]
+Description=AI Astrology Platform (uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=astro
+Group=astro
+WorkingDirectory=/srv/astrology
+# No EnvironmentFile on purpose: the app loads /srv/astrology/.env itself (python-dotenv). systemd's parser does not
+# strip inline "# comments", so APP_ENV=production  # ... would reach the app as a garbage value and - because
+# variables already in the environment win over .env - silently switch production mode off.
+# 2 workers: SQLite (WAL) + database leases make every job safe across processes. --proxy-headers trusts
+# X-Forwarded-* from nginx on localhost only. Never bind to 0.0.0.0: nginx is the only way in.
+# --no-access-log: nginx already logs every request with order tokens and query strings stripped; uvicorn would log them raw.
+ExecStart=/srv/astrology/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2 \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header --no-access-log --log-level info
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+# A report in progress is not lost by a restart: the order stays paid and is resumed at startup.
+
+# Hardening. Headless Chromium runs with Playwright's --no-sandbox, so none of this conflicts with it; do NOT add
+# MemoryDenyWriteExecute (V8 needs a JIT). If PDFs fail only under systemd, comment these out one by one.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/srv/astrology/var
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0027
+LimitNOFILE=8192
+
+# ---- WHO THE KERNEL KILLS WHEN THE BOX RUNS SHORT ----------------------------------------------
+# Measured on 5 December, in PSS (shared pages counted once - summing RSS across Chromium's
+# renderers double-counts and reported 860 MB for a 613 MB render):
+#
+#   this app, idle and serving                67 MB
+#   one more report generating concurrently  ~36 MB   (one whole process doing one report: 103 MB)
+#   one PDF render, 8 processes               613 MB  (capped at ONE on the whole machine)
+#   so twenty-five paid orders at once       ~1.6 GB
+#
+# Nice was already right - this unit runs at 0 and every background unit at 10 or 19 - but nice is
+# about CPU and says nothing about who dies. Nothing on this box set a memory limit or an OOM score,
+# so the kernel picked its victim on its own heuristic, and an app holding twenty-five report threads
+# and a 613 MB Chromium is the fattest target on the machine. A paid order being killed is the one
+# outcome worth spending a setting on.
+#
+# MemoryHigh, NOT MemoryMax. High applies reclaim pressure and slows the cgroup down; Max kills
+# inside it. A hard cap on the unit that answers payments would turn a busy minute into a dead site,
+# which is the opposite of the point. The batch units get the hard caps instead, because a killed
+# nightly suite costs nothing and a killed report costs a sale.
+OOMScoreAdjust=-800
+MemoryHigh=3G
+
+[Install]
+WantedBy=multi-user.target
